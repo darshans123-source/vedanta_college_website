@@ -1,0 +1,898 @@
+// Public-facing college website — split into separate pages, one per
+// section, with its own layout: Home, About, Academic Programs,
+// Departments, Faculty & Staff, Events, Sports, NSS, Alumni, Laboratory,
+// E-Learning and Contact. Navigation is client-side page state; every
+// page has active highlighting in the top nav and a clear way back Home.
+
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMutation } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  BookOpen,
+  CalendarDays,
+  ChevronRight,
+  Clock,
+  Download,
+  ExternalLink,
+  FlaskConical,
+  GraduationCap,
+  HeartHandshake,
+  Home,
+  Library,
+  MapPin,
+  Menu,
+  MessageCircle,
+  MonitorSmartphone,
+  Phone,
+  Pin,
+  Star,
+  Trophy,
+  Users,
+  X,
+} from "lucide-react";
+import { api } from "./api";
+import {
+  CollegeLogo,
+  EmptyState,
+  Field,
+  FormError,
+  GoldBtn,
+  KIND_LABEL,
+  PrimaryBtn,
+  SectionHead,
+  downloadMaterial,
+  fmtDateTime,
+  fmtEventDate,
+  inputCls,
+  todayStr,
+  type Material,
+  type PublicSiteData,
+  type User,
+} from "./lib";
+import entranceImg from "./assets/campus-entrance.jpg";
+import buildingImg from "./assets/official-building.jpg";
+import computerLabImg from "./assets/official-computer-lab.jpg";
+import bcaLabImg from "./assets/official-bca-lab.jpg";
+import scienceImg from "./assets/official-science-class.jpg";
+import commerceImg from "./assets/official-commerce-class.jpg";
+import degreeImg from "./assets/official-degree-students.jpg";
+import classroomImg from "./assets/official-classroom-wide.jpg";
+import activitiesImg from "./assets/official-student-activities.jpg";
+import studyImg from "./assets/official-study-hours.jpg";
+import teachingImg from "./assets/official-teaching.jpg";
+
+import { actionFields } from "./fields";
+
+const FIELDS = actionFields();
+
+const ADDRESS = "1st Main, 4th Cross, Anusanagar, Mantralayam Road, Raichur, Karnataka 584103";
+const PHONE_DISPLAY = "074068 39000";
+const PHONE_TEL = "tel:+917406839000";
+const WHATSAPP = "https://wa.me/917406839000";
+const MAPS_URL =
+  "https://www.google.com/maps/search/?api=1&query=Vedanta+College+Raichur+Mantralayam+Road";
+
+export type PageId =
+  | "home"
+  | "about"
+  | "programs"
+  | "departments"
+  | "faculty"
+  | "events"
+  | "sports"
+  | "nss"
+  | "laboratory"
+  | "elearning"
+  | "contact";
+
+const NAV: { id: PageId; label: string }[] = [
+  { id: "home", label: "Home" },
+  { id: "about", label: "About" },
+  { id: "programs", label: "Academic Programs" },
+  { id: "departments", label: "Departments" },
+  { id: "faculty", label: "Faculty & Staff" },
+  { id: "events", label: "Events & Activities" },
+  { id: "sports", label: "Sports" },
+  { id: "nss", label: "NSS Activities" },
+  { id: "laboratory", label: "Laboratory" },
+  { id: "elearning", label: "E-Learning" },
+  { id: "contact", label: "Contact Us" },
+];
+
+function coursePhoto(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes("science")) return scienceImg;
+  if (n.includes("bca")) return bcaLabImg;
+  if (n.includes("commerce") || n.includes("b.com") || n.includes("bcom")) return commerceImg;
+  if (n.includes("bba")) return degreeImg;
+  if (n === "ba" || n.includes("arts")) return teachingImg;
+  return classroomImg;
+}
+
+const glassCard =
+  "rounded-2xl border border-white/60 bg-white/75 shadow-[0_8px_30px_rgba(10,31,68,0.07)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]";
+const cardCls =
+  "rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_6px_24px_rgba(10,31,68,0.05)]";
+
+export function PublicSite({
+  data,
+  user,
+  onSignIn,
+  onRegister,
+  onOpenDashboard,
+  onLogout,
+}: {
+  data: PublicSiteData;
+  user: User | null;
+  onSignIn: () => void;
+  onRegister: () => void;
+  onOpenDashboard: () => void;
+  onLogout: () => void;
+}) {
+  const [page, setPage] = useState<PageId>("home");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { settings } = data;
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    setMenuOpen(false);
+  }, [page]);
+
+  const go = (p: PageId) => setPage(p);
+  const today = todayStr();
+  const upcoming = data.events.filter((e) => e.eventDate >= today);
+  const past = data.events.filter((e) => e.eventDate < today);
+  const sports = data.activities.filter((a) => a.kind === "sports");
+  const nss = data.activities.filter((a) => a.kind === "nss");
+  const puCourses = data.courses.filter((c) => c.category === "PU");
+  const degreeCourses = data.courses.filter((c) => c.category === "Degree");
+
+  return (
+    <div className="min-h-screen bg-[var(--bg)]">
+      {/* ── Navigation ─────────────────────────────────────────── */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a1f44]/92 shadow-[0_10px_36px_rgba(6,21,48,0.28)] backdrop-blur-xl pt-safe">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => go("home")}
+            className="flex items-center gap-2.5 text-left"
+            aria-label="Vedantha College — go to Home page"
+          >
+            <CollegeLogo size={44} />
+            <span className="leading-tight">
+              <span className="block font-display text-lg font-bold tracking-tight text-white sm:text-xl">
+                Vedantha College
+              </span>
+              <span className="block text-[11px] font-medium tracking-[0.14em] text-[var(--gold-soft)] uppercase">
+                Raichur · Igniting Minds
+              </span>
+            </span>
+          </button>
+          <div className="flex items-center gap-2">
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenDashboard}
+                  className="hidden min-h-10 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44] shadow-sm sm:inline-flex"
+                >
+                  My Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="hidden min-h-10 items-center rounded-full border border-white/25 px-3 py-2 text-sm text-white/85 sm:inline-flex"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onSignIn}
+                  className="inline-flex min-h-10 items-center rounded-full border border-white/30 px-4 py-2 text-sm font-medium text-white"
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={onRegister}
+                  className="hidden min-h-10 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44] sm:inline-flex"
+                >
+                  Register
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 text-white xl:hidden"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+        {/* Desktop page nav — second row, every page listed */}
+        <nav className="hidden border-t border-white/10 xl:block" aria-label="Main">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-1 px-4 py-2">
+            {NAV.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                aria-current={page === n.id ? "page" : undefined}
+                onClick={() => go(n.id)}
+                className={`rounded-full px-3.5 py-2 text-[13px] font-medium whitespace-nowrap transition ${
+                  page === n.id
+                    ? "bg-[var(--gold)] font-semibold text-[#0a1f44] shadow-sm"
+                    : "text-white/85 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {n.label}
+              </button>
+            ))}
+          </div>
+        </nav>
+        {menuOpen ? (
+          <nav
+            className="max-h-[70vh] overflow-y-auto border-t border-white/10 bg-[#081c3d]/98 px-4 py-3 backdrop-blur-xl xl:hidden"
+            aria-label="Mobile"
+          >
+            <div className="grid gap-1 sm:grid-cols-2">
+              {NAV.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  aria-current={page === n.id ? "page" : undefined}
+                  onClick={() => go(n.id)}
+                  className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-[15px] ${
+                    page === n.id
+                      ? "bg-[var(--gold)] font-semibold text-[#0a1f44]"
+                      : "text-white/90 hover:bg-white/10"
+                  }`}
+                >
+                  {n.label}
+                  <ChevronRight className="h-4 w-4 opacity-60" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 border-t border-white/10 pt-3">
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenDashboard();
+                  }}
+                  className="block w-full rounded-xl px-3.5 py-2.5 text-left text-base font-semibold text-[var(--gold)]"
+                >
+                  My Dashboard ({user.name})
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onRegister();
+                  }}
+                  className="block w-full rounded-xl px-3.5 py-2.5 text-left text-base font-semibold text-[var(--gold)]"
+                >
+                  Register as a student
+                </button>
+              )}
+            </div>
+          </nav>
+        ) : null}
+      </header>
+
+      <main key={page} className="rise-in">
+        {page === "home" ? (
+          <HomePage
+            data={data}
+            user={user}
+            upcoming={upcoming}
+            go={go}
+            onRegister={onRegister}
+            onOpenDashboard={onOpenDashboard}
+          />
+        ) : null}
+
+        {page === "about" ? (
+          <PageShell title="About Vedantha College" sub="Vision, mission and how the college assesses its students." go={go}>
+            <div className="grid items-start gap-8 lg:grid-cols-2">
+              <img src={buildingImg} alt="The main building of Vedantha College" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />
+              <div>
+                <p className="text-base leading-relaxed text-[var(--text)] sm:text-lg">
+                  {settings.about || "About the college will be published here by the administration."}
+                </p>
+                <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <div className={`${glassCard} p-5`}>
+                    <h3 className="font-display text-lg font-semibold text-[var(--text)]">Vision</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{settings.vision || "To be published by the college."}</p>
+                  </div>
+                  <div className={`${glassCard} p-5`}>
+                    <h3 className="font-display text-lg font-semibold text-[var(--text)]">Mission</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{settings.mission || "To be published by the college."}</p>
+                  </div>
+                </div>
+                <div className="mt-6 rounded-3xl bg-[#0a1f44] p-6 text-white shadow-lg">
+                  <h3 className="font-display text-lg font-semibold">Assessment structure</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-white/80">
+                    Subjects are assessed out of {settings.externalMax + settings.internalMax} marks — {settings.externalMax} external + {settings.internalMax} internal assessment.
+                  </p>
+                  <p className="mt-2 text-xs text-[var(--gold-soft)]">{settings.assessmentNote}</p>
+                </div>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <PrimaryBtn onClick={() => go("programs")}>See academic programs</PrimaryBtn>
+                  <button type="button" onClick={() => go("contact")} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm font-semibold">Contact the college</button>
+                </div>
+              </div>
+            </div>
+
+            {/* About Alumni — a section of this page, not a separate page or portal */}
+            <div className="mt-14">
+              <SectionHead
+                title="About Alumni"
+                sub="The graduates of Vedantha College stay part of the college family. This section is maintained by the college administration — alumni do not have a separate page, account or portal on this platform."
+              />
+              {data.alumni.length === 0 ? (
+                <EmptyState text="Alumni profiles will be featured here as the administration adds them. No alumni profiles have been published yet." />
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {data.alumni.map((a) => (
+                    <article key={a.id} className={`${cardCls} p-5`}>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] font-display text-lg font-bold text-[#0a1f44]">{a.name.charAt(0)}</span>
+                        <div>
+                          <h3 className="font-semibold leading-tight text-[var(--text)]">{a.name}</h3>
+                          <p className="text-xs text-[var(--dim)]">{[a.courseName, a.graduationYear ? `Class of ${a.graduationYear}` : null].filter(Boolean).join(" · ")}</p>
+                        </div>
+                      </div>
+                      {a.profession ? <p className="mt-3 text-sm font-medium text-[var(--text)]">{a.profession}</p> : null}
+                      {a.achievement ? <p className="mt-1 flex gap-2 text-sm text-[var(--dim)]"><Award className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" aria-hidden="true" />{a.achievement}</p> : null}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          </PageShell>
+        ) : null}
+
+        {page === "programs" ? (
+          <PageShell title="Academic Programs" sub="Pre-University and undergraduate degree programmes, organised semester-wise with subjects, study materials and internal assessment on this platform." go={go} tinted>
+            <CourseGroup title="PU Courses" courses={puCourses} />
+            <div className="mt-12"><CourseGroup title="Degree Courses" courses={degreeCourses} /></div>
+            {puCourses.length === 0 && degreeCourses.length === 0 ? <EmptyState text="Programmes will be listed here as the administration adds them." /> : null}
+            <div className="mt-10 rounded-3xl bg-[#0a1f44] p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-6">
+              <p className="text-sm leading-relaxed text-white/85">Looking for the department behind a programme? <span className="text-white">See Departments for department details.</span></p>
+              <button type="button" onClick={() => go("departments")} className="mt-4 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44] sm:mt-0">View departments <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+            </div>
+          </PageShell>
+        ) : null}
+
+        {page === "departments" ? (
+          <PageShell title="Departments" sub="The academic departments of the college and the programmes they support." go={go}>
+            {data.departments.length === 0 ? (
+              <EmptyState text="Departments will be listed here as the administration adds them." />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {data.departments.map((d) => (
+                  <div key={d.id} className={`${glassCard} p-5`}>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0a1f44]"><BookOpen className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /></span>
+                    <h3 className="mt-3 font-display text-xl font-semibold text-[var(--text)]">{d.name}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">{d.description || "Department details will be published by the administration."}</p>
+                    {(() => {
+                      const linked = data.courses.filter((c) => c.departmentName === d.name);
+                      return linked.length ? <p className="mt-3 border-t border-[var(--border)] pt-3 text-xs font-medium text-[var(--dim)]">Programmes: {linked.map((c) => c.name).join(" · ")}</p> : null;
+                    })()}
+                  </div>
+                ))}
+              </div>
+            )}
+          </PageShell>
+        ) : null}
+
+        {page === "faculty" ? (
+          <PageShell title="Faculty & Staff" sub="Teaching and administrative staff of the college, with their qualifications and areas of expertise." go={go} tinted>
+            {data.faculty.length === 0 ? (
+              <EmptyState text="Faculty profiles will appear here as staff accounts are added by the administration." />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {data.faculty.map((f) => (
+                  <article key={f.id} className={`${cardCls} p-5`}>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0a1f44] font-display text-lg font-bold text-[var(--gold)]">{f.name.charAt(0)}</span>
+                      <div>
+                        <h3 className="font-semibold leading-tight text-[var(--text)]">{f.name}</h3>
+                        {f.departmentName ? <p className="text-xs text-[var(--dim)]">{f.departmentName}</p> : null}
+                      </div>
+                    </div>
+                    {f.qualification ? <p className="mt-3 flex gap-2 text-sm text-[var(--dim)]"><GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" aria-hidden="true" />{f.qualification}</p> : null}
+                    {f.expertise ? <p className="mt-1.5 flex gap-2 text-sm text-[var(--dim)]"><BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" aria-hidden="true" />{f.expertise}</p> : null}
+                    {f.responsibilities ? <p className="mt-2 border-t border-[var(--border)] pt-2 text-sm text-[var(--dim)]">{f.responsibilities}</p> : null}
+                  </article>
+                ))}
+              </div>
+            )}
+            <img src={teachingImg} alt="A teacher conducting a class at Vedantha College" className="mt-8 aspect-[16/7] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />
+          </PageShell>
+        ) : null}
+
+        {page === "events" ? (
+          <section className="bg-[#0a1f44]">
+            <div className="mx-auto max-w-7xl px-4 py-10 sm:py-14">
+              <BackHome go={go} light />
+              <SectionHead light title="Events & Activities" sub="College festivals, cultural programmes, technical events, workshops, seminars and annual celebrations." />
+              {data.events.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-white/25 bg-white/5 px-4 py-10 text-center text-sm text-white/70">No events have been published yet. The administration publishes college events here.</p>
+              ) : (
+                <>
+                  {upcoming.length > 0 ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{upcoming.map((e) => <EventCard key={e.id} event={e} />)}</div> : null}
+                  {past.length > 0 ? (<><h3 className="mt-10 mb-4 font-display text-xl font-semibold text-white">Past events</h3><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{past.map((e) => <EventCard key={e.id} event={e} muted />)}</div></>) : null}
+                </>
+              )}
+              <img src={activitiesImg} alt="Students taking part in activities at Vedantha College" className="mt-10 aspect-[16/7] w-full rounded-3xl object-cover" loading="lazy" />
+            </div>
+          </section>
+        ) : null}
+
+        {page === "sports" ? (
+          <PageShell title="Sports" sub="Sports activities, competitions, student participation and achievements at the college." go={go}>
+            <ActivityList items={sports} empty="Sports competitions, participation and achievements will be recorded here by the administration." />
+            <img src={activitiesImg} alt="Students taking part in activities at Vedantha College" className="mt-8 aspect-[16/7] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />
+          </PageShell>
+        ) : null}
+
+        {page === "nss" ? (
+          <PageShell title="NSS Activities" sub="NSS activities, social service programmes and community development work by students of the college." go={go} tinted>
+            <ActivityList items={nss} empty="NSS activities, social service programmes and community development work will be recorded here." />
+            <div className={`${glassCard} mt-8 flex items-start gap-3 p-5`}>
+              <HeartHandshake className="mt-0.5 h-6 w-6 shrink-0 text-[var(--gold)]" aria-hidden="true" />
+              <p className="text-sm leading-relaxed text-[var(--dim)]">NSS records are published by the college administration as activities are conducted. Students can also see NSS and event updates in their dashboard announcements.</p>
+            </div>
+          </PageShell>
+        ) : null}
+
+        {page === "laboratory" ? (
+          <PageShell title="Laboratory" sub="Practical learning spaces for PU and degree students — computer and science laboratories at the college." go={go}>
+            <div className="grid gap-5 md:grid-cols-2">
+              <figure className={`${cardCls} overflow-hidden`}>
+                <img src={computerLabImg} alt="Students working in the computer laboratory at Vedantha College" className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                <figcaption className="p-5"><span className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text)]"><FlaskConical className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> Computer laboratory</span><p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">Practical learning for BCA and PU students, with subject-wise lab materials available in E-Learning.</p></figcaption>
+              </figure>
+              <figure className={`${cardCls} overflow-hidden`}>
+                <img src={bcaLabImg} alt="The BCA computer lab at Vedantha College" className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                <figcaption className="p-5"><span className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text)]"><MonitorSmartphone className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> BCA laboratory</span><p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">Programming and computing practicals for the BCA programme, organised semester-wise on this platform.</p></figcaption>
+              </figure>
+              <figure className={`${cardCls} overflow-hidden md:col-span-2`}>
+                <img src={scienceImg} alt="A science class at Vedantha College" className="aspect-[16/7] w-full object-cover" loading="lazy" />
+                <figcaption className="p-5"><span className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text)]"><FlaskConical className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> Science learning</span><p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">Science teaching and practical work for PU Science students. Lab materials uploaded by staff appear in the E-Learning library.</p><button type="button" onClick={() => go("elearning")} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#0a1f44] px-4 py-2 text-sm font-semibold text-white">Open E-Learning <ArrowRight className="h-4 w-4" aria-hidden="true" /></button></figcaption>
+              </figure>
+            </div>
+          </PageShell>
+        ) : null}
+
+        {page === "elearning" ? (
+          <PageShell title="E-Learning" sub="Subject-wise notes, question papers and practical resources — the college's digital academic library." go={go} tinted>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <figure className={`${cardCls} overflow-hidden`}>
+                <img src={studyImg} alt="Students in a supervised study hour at Vedantha College" className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                <figcaption className="flex items-center gap-2 p-4 text-sm font-medium text-[var(--text)]"><Library className="h-4 w-4 text-[var(--gold)]" aria-hidden="true" /> Supervised study hours and the digital library</figcaption>
+              </figure>
+              <figure className={`${cardCls} overflow-hidden`}>
+                <img src={classroomImg} alt="A classroom at Vedantha College" className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                <figcaption className="flex items-center gap-2 p-4 text-sm font-medium text-[var(--text)]"><BookOpen className="h-4 w-4 text-[var(--gold)]" aria-hidden="true" /> Subject-wise learning, organised by course and semester</figcaption>
+              </figure>
+            </div>
+            <div className="mt-6 rounded-3xl border border-[var(--gold)]/50 bg-[var(--surface)] p-6 shadow-[0_6px_24px_rgba(10,31,68,0.05)] sm:flex sm:items-center sm:justify-between sm:gap-6">
+              <div>
+                <h3 className="font-display text-xl font-semibold text-[var(--text)]">Study materials folder</h3>
+                <p className="mt-1 max-w-xl text-sm leading-relaxed text-[var(--dim)]">
+                  {settings.driveLink ? "The college's shared Google Drive folder with notes, question papers and resources for all courses." : "The college will link its shared Google Drive folder for study materials here. Until then, use the subject-wise materials below — students can also download them from their dashboard."}
+                </p>
+              </div>
+              {settings.driveLink ? (
+                <a href={settings.driveLink} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] sm:mt-0">Open Drive folder <ExternalLink className="h-4 w-4" aria-hidden="true" /></a>
+              ) : null}
+            </div>
+            <MaterialBrowser materials={data.materials} />
+          </PageShell>
+        ) : null}
+
+        {page === "contact" ? (
+          <PageShell title="Contact Us" sub="Reach the college office, visit the campus, or send an enquiry — the office replies using the details you share." go={go} tinted>
+            <div className="grid gap-8 lg:grid-cols-2">
+              <div className="space-y-3">
+                <ContactRow icon={<MapPin className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" />} label="Address" value={ADDRESS} action={{ href: MAPS_URL, text: "Open in Google Maps" }} />
+                <ContactRow icon={<Phone className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" />} label="Phone" value={PHONE_DISPLAY} action={{ href: PHONE_TEL, text: "Call the college" }} />
+                <ContactRow icon={<MessageCircle className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" />} label="WhatsApp" value="Chat with the college office on WhatsApp" action={{ href: WHATSAPP, text: "Open WhatsApp" }} />
+                <ContactRow icon={<Clock className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" />} label="Hours" value="Monday – Saturday, 9:00 AM – 7:00 PM · Sunday closed" />
+                <ContactRow icon={<Star className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" />} label="Google rating" value="4.1 out of 5, from 111 Google reviews" />
+                <img src={entranceImg} alt="The entrance gate of Vedantha College, Raichur" className="aspect-[16/8] w-full rounded-2xl object-cover shadow-md" loading="lazy" />
+              </div>
+              <EnquiryForm />
+            </div>
+          </PageShell>
+        ) : null}
+      </main>
+
+      <footer className="bg-[#061530] text-white">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="flex items-center gap-3">
+              <CollegeLogo size={46} />
+              <span className="font-display text-xl font-bold">Vedantha College</span>
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-white/65">{ADDRESS}</p>
+            <p className="mt-2 text-sm text-white/65">Phone: {PHONE_DISPLAY}</p>
+          </div>
+          <nav aria-label="Footer — college pages">
+            <p className="text-sm font-semibold tracking-wide text-[var(--gold-soft)] uppercase">College</p>
+            <div className="mt-3 space-y-1">
+              {NAV.slice(0, 6).map((n) => (
+                <button key={n.id} type="button" onClick={() => go(n.id)} className={`block py-1 text-left text-sm ${page === n.id ? "font-semibold text-[var(--gold)]" : "text-white/75 hover:text-white"}`}>{n.label}</button>
+              ))}
+            </div>
+          </nav>
+          <nav aria-label="Footer — campus life">
+            <p className="text-sm font-semibold tracking-wide text-[var(--gold-soft)] uppercase">Campus life & learning</p>
+            <div className="mt-3 space-y-1">
+              {NAV.slice(6).map((n) => (
+                <button key={n.id} type="button" onClick={() => go(n.id)} className={`block py-1 text-left text-sm ${page === n.id ? "font-semibold text-[var(--gold)]" : "text-white/75 hover:text-white"}`}>{n.label}</button>
+              ))}
+            </div>
+          </nav>
+          <div>
+            <p className="text-sm font-semibold tracking-wide text-[var(--gold-soft)] uppercase">Portals</p>
+            <p className="mt-3 text-sm leading-relaxed text-white/65">Students, staff and administrators sign in to the platform for dashboards, marks, materials and management.</p>
+            {user ? (
+              <button type="button" onClick={onOpenDashboard} className="mt-3 inline-flex min-h-10 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">Open my dashboard</button>
+            ) : (
+              <button type="button" onClick={onSignIn} className="mt-3 inline-flex min-h-10 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">Sign in to the platform</button>
+            )}
+            <button type="button" onClick={() => go("home")} className="mt-3 flex min-h-10 items-center gap-2 text-sm font-medium text-white/80 hover:text-white"><Home className="h-4 w-4" aria-hidden="true" /> Back to Home</button>
+          </div>
+        </div>
+        <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">Vedantha College, Raichur — Digital Academic Management Platform</div>
+      </footer>
+    </div>
+  );
+}
+
+/* ── Page shell: breadcrumb + back-to-Home + heading ─────────────────── */
+function BackHome({ go, light }: { go: (p: PageId) => void; light?: boolean }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        onClick={() => go("home")}
+        className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${
+          light ? "bg-white/10 text-white hover:bg-white/15" : "bg-[#0a1f44] text-white hover:opacity-90"
+        }`}
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Home
+      </button>
+      <span className={`inline-flex items-center gap-1.5 text-sm ${light ? "text-white/60" : "text-[var(--dim)]"}`}>
+        <button type="button" onClick={() => go("home")} className="font-medium hover:underline">Home</button>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <span aria-current="page">This page</span>
+      </span>
+    </div>
+  );
+}
+
+function PageShell({
+  title,
+  sub,
+  go,
+  tinted,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  go: (p: PageId) => void;
+  tinted?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section className={tinted ? "bg-[var(--surface)]" : undefined}>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:py-14">
+        <BackHome go={go} />
+        <SectionHead title={title} sub={sub} />
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/* ── Home page ───────────────────────────────────────────────────────── */
+function HomePage({
+  data,
+  user,
+  upcoming,
+  go,
+  onRegister,
+  onOpenDashboard,
+}: {
+  data: PublicSiteData;
+  user: User | null;
+  upcoming: PublicSiteData["events"];
+  go: (p: PageId) => void;
+  onRegister: () => void;
+  onOpenDashboard: () => void;
+}) {
+  const { settings } = data;
+  const explore: { id: PageId; label: string; desc: string; icon: ReactNode }[] = [
+    { id: "about", label: "About", desc: "Vision, mission and the college at a glance.", icon: <GraduationCap className="h-5 w-5" aria-hidden="true" /> },
+    { id: "programs", label: "Academic Programs", desc: "PU Science, PU Commerce, BCA, B.Com, BBA and BA.", icon: <BookOpen className="h-5 w-5" aria-hidden="true" /> },
+    { id: "departments", label: "Departments", desc: "The departments behind every programme.", icon: <Users className="h-5 w-5" aria-hidden="true" /> },
+    { id: "faculty", label: "Faculty & Staff", desc: "Meet the teaching and administrative staff.", icon: <Users className="h-5 w-5" aria-hidden="true" /> },
+    { id: "events", label: "Events & Activities", desc: "Festivals, workshops, seminars and celebrations.", icon: <CalendarDays className="h-5 w-5" aria-hidden="true" /> },
+    { id: "sports", label: "Sports", desc: "Competitions, participation and achievements.", icon: <Trophy className="h-5 w-5" aria-hidden="true" /> },
+    { id: "nss", label: "NSS Activities", desc: "Social service and community development.", icon: <HeartHandshake className="h-5 w-5" aria-hidden="true" /> },
+    { id: "laboratory", label: "Laboratory", desc: "Computer and science labs for practical learning.", icon: <FlaskConical className="h-5 w-5" aria-hidden="true" /> },
+    { id: "elearning", label: "E-Learning", desc: "Notes, question papers and the digital library.", icon: <Library className="h-5 w-5" aria-hidden="true" /> },
+    { id: "contact", label: "Contact Us", desc: "Address, phone, hours and the enquiry form.", icon: <Phone className="h-5 w-5" aria-hidden="true" /> },
+  ];
+  return (
+    <>
+      <section className="bg-[#0a1f44] text-white">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+          <div>
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/50 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-[var(--gold-soft)] backdrop-blur">
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Mantralayam Road, Raichur, Karnataka
+            </p>
+            <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">One campus.<br />One digital platform.</h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+              Vedantha College's academics, students, staff, events and campus life — organised in a single platform. Check your internal assessment marks, download subject-wise notes, and stay up to date with everything happening on campus.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {user ? (
+                <GoldBtn onClick={onOpenDashboard}>Open my dashboard</GoldBtn>
+              ) : (
+                <>
+                  <GoldBtn onClick={onRegister}>Register as a student</GoldBtn>
+                  <button type="button" onClick={() => go("programs")} className="inline-flex min-h-11 items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Explore programmes</button>
+                </>
+              )}
+            </div>
+            <dl className="mt-9 grid max-w-lg grid-cols-3 gap-4 border-t border-white/15 pt-5 text-sm">
+              <div><dt className="text-white/55">Programmes</dt><dd className="mt-0.5 font-display text-xl font-semibold text-white">PU + Degree</dd></div>
+              <div><dt className="text-white/55">Google rating</dt><dd className="mt-0.5 inline-flex items-center gap-1 font-display text-xl font-semibold text-white">4.1 <Star className="h-4 w-4 fill-[var(--gold)] text-[var(--gold)]" aria-hidden="true" /></dd><dd className="text-xs text-white/55">111 reviews</dd></div>
+              <div><dt className="text-white/55">College hours</dt><dd className="mt-0.5 font-display text-lg font-semibold whitespace-nowrap text-white sm:text-xl">9 AM – 7 PM</dd><dd className="text-xs text-white/55">Mon–Sat</dd></div>
+            </dl>
+          </div>
+          <figure className="relative mx-auto w-full max-w-md lg:max-w-none">
+            <div className="absolute -inset-2 rounded-3xl border border-[var(--gold)]/40" aria-hidden="true" />
+            <img src={entranceImg} alt="The entrance gate of Vedantha College, Raichur" className="relative aspect-[4/3] w-full rounded-3xl object-cover shadow-2xl lg:aspect-[5/4]" loading="eager" />
+            <figcaption className="absolute bottom-3 left-3 rounded-full bg-[#061530]/85 px-3.5 py-1.5 text-xs text-white backdrop-blur">The college entrance, Mantralayam Road</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {data.announcements.length > 0 ? (
+        <section aria-label="Announcements" className="border-b border-[var(--border)] bg-[var(--surface)]">
+          <div className="mx-auto max-w-7xl px-4 py-8">
+            <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-semibold text-[var(--text)]"><Pin className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> Notice board</h2>
+            <div className="grid gap-3 md:grid-cols-2">
+              {data.announcements.slice(0, 4).map((a) => (
+                <article key={a.id} className={`${glassCard} p-4`}>
+                  <h3 className="font-semibold text-[var(--text)]">{a.title}</h3>
+                  <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-[var(--dim)]">{a.body}</p>
+                  <p className="mt-2 text-xs text-[var(--dim)]">{fmtDateTime(a.createdAt)}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section aria-label="Explore the college">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16">
+          <SectionHead title="Explore the college" sub="Every section now has its own page — pick where you want to go." />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {explore.map((e) => (
+              <button key={e.id} type="button" onClick={() => go(e.id)} className={`${glassCard} group p-5 text-left transition hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(10,31,68,0.12)]`}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0a1f44] text-[var(--gold)]">{e.icon}</span>
+                <span className="mt-3 flex items-center justify-between gap-2 font-display text-xl font-semibold text-[var(--text)]">{e.label}<ArrowRight className="h-4 w-4 shrink-0 text-[var(--gold)] transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                <span className="mt-1 block text-sm leading-relaxed text-[var(--dim)]">{e.desc}</span>
+              </button>
+            ))}
+            <div className="rounded-2xl bg-[#0a1f44] p-5 text-white shadow-lg">
+              <p className="font-display text-xl font-semibold">Assessment, clearly structured</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-white/80">Subjects are assessed out of {settings.externalMax + settings.internalMax} marks — {settings.externalMax} external + {settings.internalMax} internal.</p>
+              <p className="mt-2 text-xs text-[var(--gold-soft)]">{settings.assessmentNote}</p>
+              <button type="button" onClick={() => go("about")} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">About the college <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {upcoming.length > 0 ? (
+        <section className="bg-[#0a1f44]" aria-label="Upcoming events preview">
+          <div className="mx-auto max-w-7xl px-4 py-12">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <SectionHead light title="Coming up on campus" />
+              <button type="button" onClick={() => go("events")} className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">All events <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{upcoming.slice(0, 3).map((e) => <EventCard key={e.id} event={e} />)}</div>
+          </div>
+        </section>
+      ) : null}
+
+      <section aria-label="Programmes preview">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16">
+          <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+            <SectionHead title="Programmes at a glance" sub="PU and degree programmes — full details, departments and subjects are on the Academic Programs page." />
+            <button type="button" onClick={() => go("programs")} className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#0a1f44] px-4 py-2 text-sm font-semibold text-white">All programmes <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {data.courses.map((c) => (
+              <button key={c.id} type="button" onClick={() => go("programs")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--text)] shadow-sm hover:border-[var(--gold)]">
+                {c.name}<span className="rounded-full bg-[#0a1f44] px-2 py-0.5 text-[11px] font-semibold text-[var(--gold-soft)]">{c.category}</span>
+              </button>
+            ))}
+          </div>
+          <img src={degreeImg} alt="Degree students at Vedantha College" className="mt-8 aspect-[16/7] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />
+        </div>
+      </section>
+    </>
+  );
+}
+
+/* ── Shared building blocks ──────────────────────────────────────────── */
+function CourseGroup({ title, courses }: { title: string; courses: PublicSiteData["courses"] }) {
+  if (courses.length === 0) return null;
+  return (
+    <div>
+      <h3 className="font-display text-2xl font-semibold text-[var(--text)]">{title}</h3>
+      <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {courses.map((c) => (
+          <article key={c.id} className={`${cardCls} overflow-hidden`}>
+            <img src={coursePhoto(c.name)} alt={`Students of the ${c.name} programme at Vedantha College`} className="aspect-[16/8] w-full object-cover" loading="lazy" />
+            <div className="p-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h4 className="font-display text-xl font-bold text-[var(--text)]">{c.name}</h4>
+                <span className="shrink-0 rounded-full bg-[#0a1f44] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--gold-soft)]">{c.category}</span>
+              </div>
+              <p className="mt-1.5 text-xs font-medium text-[var(--dim)]">{[c.departmentName, `${c.semesters} semesters`, `${c.subjectCount} subjects`].filter(Boolean).join(" · ")}</p>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{c.description}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EventCard({ event, muted }: { event: PublicSiteData["events"][number]; muted?: boolean }) {
+  return (
+    <article className={`overflow-hidden rounded-2xl border border-white/15 bg-white/[0.07] shadow-lg backdrop-blur-md ${muted ? "opacity-75" : ""}`}>
+      {event.imageUrl ? <img src={event.imageUrl} alt={`Photograph from ${event.title}`} className="aspect-[16/8] w-full object-cover" loading="lazy" /> : null}
+      <div className="p-5">
+        <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--gold-soft)]"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />{fmtEventDate(event.eventDate)}</p>
+        <h3 className="mt-1.5 font-display text-lg font-semibold text-white">{event.title}</h3>
+        <p className="text-xs text-white/60">{[event.category, event.venue].filter(Boolean).join(" · ")}</p>
+        {event.description ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-white/75">{event.description}</p> : null}
+      </div>
+    </article>
+  );
+}
+
+function ActivityList({ items, empty }: { items: PublicSiteData["activities"]; empty: string }) {
+  if (items.length === 0) return <EmptyState text={empty} />;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {items.map((a) => (
+        <article key={a.id} className={`${glassCard} p-5`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-display text-lg font-semibold text-[var(--text)]">{a.title}</h3>
+            {a.activityDate ? <span className="text-xs font-medium text-[var(--dim)]">{fmtEventDate(a.activityDate)}</span> : null}
+          </div>
+          {a.description ? <p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">{a.description}</p> : null}
+          {a.achievement ? <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--gold)]/15 px-2.5 py-1 text-xs font-semibold text-[var(--text)]"><Award className="h-3.5 w-3.5 text-[var(--gold)]" aria-hidden="true" />{a.achievement}</p> : null}
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function MaterialBrowser({ materials }: { materials: Material[] }) {
+  const [kind, setKind] = useState<string>("all");
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const filtered = useMemo(() => (kind === "all" ? materials : materials.filter((m) => m.kind === kind)), [materials, kind]);
+  const chips: { key: string; label: string }[] = [
+    { key: "all", label: "All materials" },
+    { key: "notes", label: "Notes" },
+    { key: "question-paper", label: "Question papers" },
+    { key: "resource", label: "Resources" },
+    { key: "lab", label: "Lab" },
+  ];
+  return (
+    <div className="mt-10">
+      <h3 className="font-display text-2xl font-semibold text-[var(--text)]">Study materials</h3>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter materials by type">
+        {chips.map((c) => (
+          <button key={c.key} type="button" aria-pressed={kind === c.key} onClick={() => setKind(c.key)} className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium transition ${kind === c.key ? "bg-[#0a1f44] text-white shadow-sm" : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--gold)]"}`}>{c.label}</button>
+        ))}
+      </div>
+      {filtered.length === 0 ? (
+        <div className="mt-4"><EmptyState text="No materials here yet. Staff upload notes and question papers from their portal, and they appear in this library." /></div>
+      ) : (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((m) => (
+            <article key={m.id} className={`${cardCls} flex flex-col p-4`}>
+              <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#0a1f44]/5 px-2 py-0.5 text-[11px] font-semibold text-[var(--text)]"><BookOpen className="h-3 w-3 text-[var(--gold)]" aria-hidden="true" />{KIND_LABEL[m.kind]}</span>
+              <h4 className="mt-2 font-semibold leading-snug text-[var(--text)]">{m.title}</h4>
+              <p className="mt-1 text-xs text-[var(--dim)]">{[m.courseName, m.subjectName, m.semester ? `Semester ${m.semester}` : null].filter(Boolean).join(" · ")}</p>
+              <p className="mt-1 text-xs text-[var(--dim)]">{m.uploadedByName ? `By ${m.uploadedByName} · ` : ""}{fmtDateTime(m.createdAt)}</p>
+              <button type="button" disabled={busyId === m.id} onClick={async () => { setBusyId(m.id); try { await downloadMaterial(m.id); } finally { setBusyId(null); } }} className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:border-[var(--gold)] disabled:opacity-50">
+                <Download className="h-4 w-4" aria-hidden="true" />{m.hasFile ? "Download" : "Open link"}
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ContactRow({ icon, label, value, action }: { icon: ReactNode; label: string; value: string; action?: { href: string; text: string } }) {
+  return (
+    <div className={`${glassCard} flex gap-3 p-4`}>
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <div>
+        <p className="text-xs font-semibold tracking-wide text-[var(--dim)] uppercase">{label}</p>
+        <p className="mt-0.5 text-base text-[var(--text)]">{value}</p>
+        {action ? <a href={action.href} target={action.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="mt-1 inline-block py-1 text-sm font-medium text-[#0a1f44] underline decoration-[var(--gold)] decoration-2 underline-offset-4 dark:text-[var(--gold-soft)]">{action.text}</a> : null}
+      </div>
+    </div>
+  );
+}
+
+function EnquiryForm() {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const submit = useMutation({
+    mutationFn: async () => await api.submitEnquiry({ name, phone, email, message }),
+    onSuccess: () => setSent(true),
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not send. Please try again."),
+  });
+  function onSubmit(ev: FormEvent) {
+    ev.preventDefault();
+    setError(null);
+    if (name.trim().length < 2) return setError("Please enter your name.");
+    if (message.trim().length < 5) return setError("Please write a short message.");
+    submit.mutate();
+  }
+  if (sent) {
+    return (
+      <div className="rounded-3xl border border-[var(--gold)]/60 bg-[var(--surface-alt)] p-6 text-center shadow-sm">
+        <p className="font-display text-xl font-semibold text-[var(--text)]">Thank you, {name.split(" ")[0]}.</p>
+        <p className="mt-2 text-sm text-[var(--dim)]">Your enquiry has been received by the college office. They will respond using the contact details you shared.</p>
+        <button type="button" onClick={() => { setSent(false); setName(""); setPhone(""); setEmail(""); setMessage(""); }} className="mt-4 inline-flex min-h-10 items-center rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium">Send another enquiry</button>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={onSubmit} className="space-y-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[0_6px_24px_rgba(10,31,68,0.05)]">
+      <h3 className="font-display text-xl font-semibold text-[var(--text)]">Send an enquiry</h3>
+      <Field label="Your name"><input {...FIELDS.submitEnquiry.name} aria-label="Your name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Phone (optional)"><input {...FIELDS.submitEnquiry.phone} aria-label="Phone" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" inputMode="tel" /></Field>
+        <Field label="Email (optional)"><input {...FIELDS.submitEnquiry.email} aria-label="Email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" /></Field>
+      </div>
+      <Field label="Message"><textarea {...FIELDS.submitEnquiry.message} aria-label="Message" className={inputCls} rows={4} value={message} onChange={(e) => setMessage(e.target.value)} /></Field>
+      <FormError message={error} />
+      <PrimaryBtn type="submit" disabled={submit.isPending}>{submit.isPending ? "Sending…" : "Send enquiry"}</PrimaryBtn>
+    </form>
+  );
+}

@@ -1,0 +1,1 @@
+{"compilerOptions":{"allowImportingTsExtensions":false,"esModuleInterop":true,"lib":["ES2022"],"module":"ESNext","moduleResolution":"bundler","noUnusedLocals":false,"noUnusedParameters":false,"outDir":"./dist","rootDir":".","tsBuildInfoFile":"./.tsbuildinfo.backend","types":["bun-types","node"]},"extends":"../tsconfig.base.json","include":["src/**/*"]}

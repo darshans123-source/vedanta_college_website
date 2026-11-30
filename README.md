@@ -18,9 +18,12 @@ role-based sign-in.
   `client/src/api.ts`.
 - **Backend:** Express + TypeScript REST API (`backend/`), Drizzle ORM.
   Every endpoint is listed in `backend/src/server.ts`.
-- **Database:** Supabase Postgres when `DATABASE_URL` is set, otherwise a
-  local SQLite file for development. Tables are created automatically on
-  first start (`backend/migrations/`).
+- **Database:** Google Sheets when `GOOGLE_SERVICE_ACCOUNT_JSON` is set
+  (the database on Vercel — see `backend/SHEETS_SETUP.md`), otherwise
+  Supabase Postgres when `DATABASE_URL` is set, otherwise a local SQLite
+  file for development. Tables are created automatically on first start
+  (`backend/migrations/`); Sheet tabs are created/migrated automatically
+  by `backend/src/sheets-db.ts`.
 - **Files:** Supabase Storage when configured, otherwise local disk.
 - **Hosting:** Vercel — static client + serverless API (`api/index.ts`,
   `vercel.json`).
@@ -41,28 +44,42 @@ account") — there are no default credentials anywhere.
 
 ## Deploy (Vercel)
 
-1. **Create a free Supabase project** (https://supabase.com/dashboard →
-   New project). No SQL to run by hand — the backend creates its tables
-   automatically on first start. (Note: `supabase/schema.sql` in this repo
-   is the older Supabase Auth model and is NOT used by this backend; the
-   backend uses `backend/migrations/0001_pg.sql`.)
-2. **Create a public Storage bucket** named `files` (Supabase dashboard →
-   Storage → New bucket → public) so material/event uploads last.
+1. **Set up Google Sheets as the database** — follow
+   `backend/SHEETS_SETUP.md`: create a Google Cloud service account,
+   enable the Sheets API, share the "Vedantha College - Academic
+   Database" sheet with the service-account email as Editor, and paste
+   the service-account JSON as `GOOGLE_SERVICE_ACCOUNT_JSON` in the
+   Vercel project (Settings → Environment Variables). Optional:
+   `GOOGLE_SHEETS_SPREADSHEET_ID` (defaults to the existing sheet).
+   Without `GOOGLE_SERVICE_ACCOUNT_JSON` the API answers a readable
+   503 instead of crashing — check `/api/health`.
+2. **Create a free Supabase project** (https://supabase.com/dashboard →
+   New project) for durable file uploads: create a public Storage bucket
+   named `files` (Supabase dashboard → Storage → New bucket → public).
+   (Note: `supabase/schema.sql` in this repo is the older Supabase Auth
+   model and is NOT used by this backend; the backend uses
+   `backend/migrations/0001_pg.sql` — and only when `DATABASE_URL` is
+   set instead of Sheets.)
 3. **In Vercel, import this repo** as a new project (it is already
    connected as `vedantha-college-new`). No build settings to change —
    `vercel.json` sets the build command and output directory.
 4. **Set these environment variables** in the Vercel project
    (Settings → Environment Variables). Never commit keys:
-   - `DATABASE_URL` — Supabase Postgres connection string (Project
-     Settings → Database → Connection string, URI mode, pooler host,
-     port 6543). **Required** — without it the serverless backend has
-     no database.
-   - `SUPABASE_URL` — `https://<project-ref>.supabase.co`
+   - `GOOGLE_SERVICE_ACCOUNT_JSON` — service-account JSON key (whole
+     file, pasted as one value). **Required for the Sheets database.**
+   - `GOOGLE_SHEETS_SPREADSHEET_ID` — `1xOMxnJUyiKHugk_ph770liv6Tway9-hmg6sbfLFZE5A`
+     (optional; this is the default)
+   - `SUPABASE_URL` — `https://<project-ref>.supabase.co` (for durable
+     uploads)
    - `SUPABASE_SERVICE_ROLE_KEY` — service-role key (Project Settings →
      API). Server-side only.
    - `SUPABASE_STORAGE_BUCKET` — `files` (optional; this is the default)
-5. **Redeploy.** The first visit seeds the platform; create the first
-   admin from the sign-in screen.
+   - `DATABASE_URL` — only if you want Supabase Postgres **instead of**
+     Sheets (Project Settings → Database → Connection string, URI mode,
+     pooler host, port 6543). Sheets wins when both are set.
+5. **Redeploy.** The first visit seeds the platform (5 departments, 6
+   courses); create the first admin from the sign-in screen. Check
+   `/api/health` — it should say `{ "ok": true, "db": "sheets" }`.
 
 Optional, only if the backend is hosted separately from the client:
 `VITE_API_URL` — the backend's base URL (e.g.

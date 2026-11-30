@@ -13,8 +13,16 @@ Layout:
 - `backend/` — Express + TypeScript REST backend (Drizzle ORM). All
   endpoints are listed in `backend/src/server.ts`; all business logic in
   `backend/src/services.ts`; validation schemas in `backend/src/schemas.ts`.
-  Database: Supabase Postgres when `DATABASE_URL` is set, otherwise a
-  local SQLite file (`data/vedantha.db`) for development.
+  Database (first match wins): Google Sheets when
+  `GOOGLE_SERVICE_ACCOUNT_JSON` is set — the database on Vercel, see
+  `backend/SHEETS_SETUP.md` (`backend/src/sheets-client.ts`,
+  `sheets-map.ts`, `sheets-db.ts`; the Sheets handle speaks the same
+  drizzle query-builder API, so `services.ts` runs unchanged); else
+  Supabase Postgres when `DATABASE_URL` is set; else a local SQLite
+  file (`data/vedantha.db`) for development. On Vercel with neither
+  Sheets nor Postgres configured, requests answer a readable 503
+  (`DatabaseNotConfiguredError`) instead of crashing — never re-add a
+  top-level throw or an unconditional SQLite file on Vercel.
 - `api/index.ts` — Vercel serverless entry point for the backend.
 - `vercel.json` — builds the client, serves it statically, rewrites
   `/api/*` to the serverless function.

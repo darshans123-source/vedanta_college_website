@@ -45,9 +45,10 @@ import express, {
 } from "express";
 import { z } from "zod";
 import { bearerToken } from "./auth";
-import { getDb } from "./db";
+import { DatabaseNotConfiguredError, dbKind, getDb } from "./db";
 import { requestSchemas, responseSchemas, zodMessage, type ActionName } from "./schemas";
 import * as services from "./services";
+import { SheetsError } from "./sheets-client";
 import { getStorage, isLocalStorage } from "./storage";
 
 type Handler = (
@@ -103,8 +104,12 @@ export function createApp(): express.Express {
   // file cap plus encoding overhead.
   app.use(express.json({ limit: "16mb" }));
 
+  // Health never touches the database: it reports which backend the
+  // environment selects. "unconfigured" means Vercel with neither Google
+  // Sheets nor Postgres set up (see backend/SHEETS_SETUP.md).
   app.get("/api/health", (_req, res) => {
-    res.json({ ok: true, db: process.env.DATABASE_URL ? "postgres" : "sqlite" });
+    const kind = dbKind();
+    res.json({ ok: kind !== "unconfigured", db: kind });
   });
 
   // Local-disk file downloads (Supabase Storage serves its own public URLs).
@@ -129,6 +134,8 @@ export function createApp(): express.Express {
     app[route.method](route.path, async (req: Request, res: Response, next: NextFunction) => {
       try {
         const h = await getDb();
+        // Fresh read cache for this request (Sheets handle only).
+        h.beginRequest?.();
         const storage = getStorage();
         // Merge path params (ids), query/body fields and the Bearer token
         // into one argument object, exactly as the client used to pass them
@@ -179,7 +186,16 @@ export function createApp(): express.Express {
   }
 
   // Error handler: readable messages for the client, no stack traces.
+  // A missing database is a setup problem, not a bad request: answer 503
+  // with the setup instructions instead of crashing the function (the
+  // old behaviour on Vercel was a 500 FUNCTION_INVOCATION_FAILED).
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof DatabaseNotConfiguredError) {
+      return res.status(503).json({ error: err.message });
+    }
+    if (err instanceof SheetsError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     if (err instanceof z.ZodError) {
       return res.status(400).json({ error: zodMessage(err) });
     }

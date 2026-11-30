@@ -11,7 +11,13 @@ rules); only the transport changed — REST instead of the space-sdk RPC.
 - `src/services.ts` — all business logic (auth, public site, dashboards, admin)
 - `src/schemas.ts` — Zod request/response schemas (single source of truth;
   also what the client's `fields.ts` reads for form attributes)
-- `src/db.ts` — database handle + automatic migrations
+- `src/db.ts` — database handle + automatic migrations (Sheets first,
+  then Postgres, then local SQLite; 503 when none is configured on Vercel)
+- `src/sheets-client.ts` — Google Sheets API client (service account)
+- `src/sheets-map.ts` — Sheet tab definitions + row/record mapping
+- `src/sheets-db.ts` — Sheets-backed drizzle-compatible store (query
+  builders, legacy tab migration, Students/Staff mirrors)
+- `SHEETS_SETUP.md` — owner setup guide for the Sheets database
 - `src/schema-sqlite.ts` / `src/schema-pg.ts` — Drizzle schemas (identical
   tables/columns, one per dialect)
 - `src/auth.ts` — PBKDF2 password hashing, token sessions, role checks
@@ -27,7 +33,9 @@ No secrets or keys in code — everything comes from env vars.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | On Vercel / production | Postgres connection string (Supabase: Project Settings → Database → Connection string, URI mode; use the pooler host on port 6543). When unset, a local SQLite file is used instead. |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | On Vercel / production | Service-account JSON key (whole file, pasted as one value). Selects the **Google Sheets database**. See `SHEETS_SETUP.md`. |
+| `GOOGLE_SHEETS_SPREADSHEET_ID` | No | Spreadsheet to use. Default `1xOMxnJUyiKHugk_ph770liv6Tway9-hmg6sbfLFZE5A` ("Vedantha College - Academic Database"). |
+| `DATABASE_URL` | Only if not using Sheets | Postgres connection string (Supabase: Project Settings → Database → Connection string, URI mode; use the pooler host on port 6543). Used only when `GOOGLE_SERVICE_ACCOUNT_JSON` is not set. |
 | `PGSSL` | No | Set to `true` to force TLS to Postgres. Auto-enabled when `DATABASE_URL` contains `supabase.co`. |
 | `SQLITE_PATH` | No | Local SQLite file path. Default `./data/vedantha.db`. |
 | `DB_AUTO_MIGRATE` | No | Set to `0` to skip automatic table creation on start. |
@@ -37,10 +45,14 @@ No secrets or keys in code — everything comes from env vars.
 | `SUPABASE_STORAGE_BUCKET` | No | Storage bucket name. Default `files`. Create it as a **public** bucket in the Supabase dashboard. |
 | `PORT` | No | Local listen port. Default `3001`. |
 
-Without `DATABASE_URL` the backend uses SQLite, and without the Supabase
-Storage vars it stores uploads on local disk. On Vercel both must be set:
-the serverless filesystem is ephemeral, so a local SQLite file or local
-uploads would not survive between requests.
+Without `GOOGLE_SERVICE_ACCOUNT_JSON` and `DATABASE_URL` the backend
+uses a local SQLite file, and without the Supabase Storage vars it
+stores uploads on local disk. On Vercel, set the Sheets vars (database)
+and the Supabase Storage vars (durable uploads): the serverless
+filesystem is ephemeral, so a local SQLite file or local uploads would
+not survive between requests. With neither database configured on
+Vercel, `/api/health` reports `{ "ok": false, "db": "unconfigured" }`
+and data requests answer 503 with setup instructions — never a 500.
 
 ## Local development
 

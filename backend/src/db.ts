@@ -1,9 +1,20 @@
-// Database layer: Supabase Postgres when DATABASE_URL is set, otherwise a
-// local SQLite file for development.
+// Database layer. Three backends, chosen by environment (first match wins):
+//
+//   1. Google Sheets — when GOOGLE_SERVICE_ACCOUNT_JSON is set. This is the
+//      database on Vercel (see backend/SHEETS_SETUP.md). The Sheets handle
+//      speaks the same drizzle query-builder API as the other backends, so
+//      services.ts runs unchanged on it (see sheets-db.ts).
+//   2. Supabase Postgres — when DATABASE_URL is set (and Sheets is not).
+//   3. Local SQLite file — for development only.
+//
+// On Vercel (process.env.VERCEL) with neither Sheets nor Postgres
+// configured, getDb() throws DatabaseNotConfiguredError instead of
+// touching the read-only serverless filesystem — the route layer turns
+// that into a readable 503 JSON error, never a 500 function crash.
 //
 // The service layer talks to the database only through drizzle's query
-// builder, which is the same fluent API on both dialects, and only relies
-// on the two schemas having identical table/column names (see
+// builder, which is the same fluent API on both SQL dialects, and only
+// relies on the two schemas having identical table/column names (see
 // schema-sqlite.ts and schema-pg.ts). Because drizzle types the query
 // builder per dialect, the handle is typed as `any` here — the Zod schemas
 // in schemas.ts still validate every response shape at the route boundary,
@@ -11,13 +22,29 @@
 //
 // Migrations run automatically on first use (CREATE TABLE IF NOT EXISTS),
 // so a fresh database — local or Supabase — works with no manual step.
-// Set DB_AUTO_MIGRATE=0 to disable that behaviour.
+// Set DB_AUTO_MIGRATE=0 to disable that behaviour. (Sheets tabs are
+// created/migrated by sheets-db.ts instead.)
 
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { PG_MIGRATION_SQL, SQLITE_MIGRATION_SQL } from "./migrations";
+import { sheetsConfigured } from "./sheets-client";
+import { buildSheetsHandle } from "./sheets-db";
 
-export type DbKind = "postgres" | "sqlite";
+export type DbKind = "postgres" | "sqlite" | "sheets";
+
+/** Thrown when no database is configured (Vercel without Sheets/Postgres). */
+export class DatabaseNotConfiguredError extends Error {
+  readonly status = 503;
+  constructor() {
+    super(
+      "The database is not configured yet. Set GOOGLE_SERVICE_ACCOUNT_JSON " +
+        "(Google Sheets — see backend/SHEETS_SETUP.md) or DATABASE_URL " +
+        "(Supabase Postgres) in the Vercel project settings and redeploy.",
+    );
+    this.name = "DatabaseNotConfiguredError";
+  }
+}
 
 export interface DbHandle {
   /** Drizzle database handle (dialect-typed as `any`; see header comment). */
@@ -27,6 +54,8 @@ export interface DbHandle {
   kind: DbKind;
   /** Raw SQLite client (Bun Database / node:sqlite DatabaseSync), for DDL. */
   rawClient?: { exec: (sql: string) => void };
+  /** Clear the per-request read cache (Sheets only; no-op otherwise). */
+  beginRequest?: () => void;
 }
 
 let handle: DbHandle | null = null;
@@ -37,6 +66,11 @@ function isPostgres(): boolean {
 }
 
 async function buildHandle(): Promise<DbHandle> {
+  // Google Sheets first: on Vercel this is the database (see
+  // backend/SHEETS_SETUP.md). buildSheetsHandle creates/migrates tabs.
+  if (sheetsConfigured()) {
+    return buildSheetsHandle();
+  }
   if (isPostgres()) {
     const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
@@ -50,6 +84,14 @@ async function buildHandle(): Promise<DbHandle> {
       max: 5,
     });
     return { db: drizzle(pool, { schema }), schema: schema as never, kind: "postgres" };
+  }
+
+  if (process.env.VERCEL) {
+    // Neither Sheets nor Postgres is configured, and the serverless
+    // filesystem is read-only — a local SQLite file cannot be created
+    // here. Throw a catchable error (the route layer answers 503 JSON)
+    // instead of crashing the function with a filesystem error.
+    throw new DatabaseNotConfiguredError();
   }
 
   // Local development: a SQLite file. The driver is imported lazily so
@@ -123,6 +165,8 @@ async function buildHandle(): Promise<DbHandle> {
 }
 
 async function runMigration(h: DbHandle): Promise<void> {
+  // Sheets tabs are created/migrated by the Sheets store itself.
+  if (h.kind === "sheets") return;
   if (process.env.DB_AUTO_MIGRATE === "0") return;
   // Embedded SQL (see migrations.ts): the Vercel serverless bundle does
   // not guarantee non-JS asset files travel with the function, so the DDL
@@ -146,7 +190,14 @@ export async function getDb(): Promise<DbHandle> {
   return handle;
 }
 
-/** "postgres" when DATABASE_URL is set, otherwise "sqlite". */
-export function dbKind(): DbKind {
-  return isPostgres() ? "postgres" : "sqlite";
+/**
+ * Which database the current environment selects, without initialising
+ * anything (safe to call from /api/health on every request).
+ * "unconfigured" means Vercel with neither Sheets nor Postgres set up.
+ */
+export function dbKind(): DbKind | "unconfigured" {
+  if (sheetsConfigured()) return "sheets";
+  if (isPostgres()) return "postgres";
+  if (process.env.VERCEL) return "unconfigured";
+  return "sqlite";
 }

@@ -35,8 +35,7 @@
     "build:server": "bun build ./backend/src/index.ts --target=node --external bun:sqlite --outfile=./backend/dist/index.js",
     "dev": "bun run build:client && bun backend/src/index.ts",
     "start": "bun backend/dist/index.js",
-    "typecheck": "bun x tsc --noEmit -p client/tsconfig.json && bun x tsc --noEmit -p backend/tsconfig.json",
-    "build:api": "bun build ./backend/src/api-entry.ts --target=node --outfile=./api/handler.mjs"
+    "typecheck": "bun x tsc --noEmit -p client/tsconfig.json && bun x tsc --noEmit -p backend/tsconfig.json"
   },
   "type": "module"
 }

@@ -1,1 +1,12 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","buildCommand":"bun run build:client","framework":null,"outputDirectory":"client/dist","rewrites":[{"destination":"/api/index","source":"/api/:path*"}]}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "bun run build:client && bun run build:api",
+  "framework": null,
+  "outputDirectory": "client/dist",
+  "rewrites": [
+    {
+      "destination": "/api/handler",
+      "source": "/api/:path*"
+    }
+  ]
+}

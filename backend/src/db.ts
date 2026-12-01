@@ -54,7 +54,7 @@ export interface DbHandle {
   kind: DbKind;
   /** Raw SQLite client (Bun Database / node:sqlite DatabaseSync), for DDL. */
   rawClient?: { exec: (sql: string) => void };
-  /** Clear the per-request read cache (Sheets only; no-op otherwise). */
+  /** Start a new request (Sheets only; restarts same-request memoisation, keeps the 60s cross-request cache). */
   beginRequest?: () => void;
 }
 

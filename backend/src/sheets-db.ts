@@ -17,9 +17,15 @@
 // imported into Users once (passwords were never in the Sheet, so imported
 // accounts have no password until an admin sets one).
 //
-// Reads are cached per request (cleared by beginRequest() and on any
-// write); a whole tab is rewritten on mutation — the workbook is small
-// (tens of rows per tab), so this stays fast and always consistent.
+// Reads are cached across requests (see SheetsStore): non-auth tabs are
+// re-read at most once every CACHE_TTL_MS so a burst of page loads does
+// not burn the shared Google Sheets read quota (300 reads/min) and trip
+// a 429; a whole tab is rewritten on mutation and the cache entry for
+// that tab is dropped, so admin changes show up on the very next read.
+// The users/sessions tabs are NEVER served cross-request — a password
+// change, a disabled account, or a revoked session must take effect on
+// the next login/session check. Within one request every tab is still
+// memoised (beginRequest() starts a new request).
 
 import { getTableColumns } from "drizzle-orm";
 import type { DbHandle } from "./db";
@@ -278,25 +284,72 @@ type Conflict =
   | { mode: "ignore" }
   | { mode: "update"; targetProp: string; set: Record<string, unknown> };
 
+/** How long a non-auth tab read is served from the cross-request cache.
+ *  60s keeps a burst of page loads to ~1 Sheet read per tab per minute
+ *  instead of ~1 per load, far under the shared 300-reads/min quota. */
+const CACHE_TTL_MS = 60_000;
+
+/**
+ * Auth-critical tables are NEVER served cross-request: a password change,
+ * a disabled account, or a revoked session must take effect on the very
+ * next login/session check, not up to a minute later.
+ */
+const AUTH_TABLES = new Set(["users", "sessions"]);
+
+interface CacheEntry {
+  rows: Record<string, unknown>[];
+  /** ms timestamp of the fetch that filled this entry. */
+  at: number;
+  /** Request counter value when this entry was fetched. */
+  req: number;
+}
+
 export class SheetsStore {
-  private cache = new Map<string, Record<string, unknown>[]>();
+  /** Cross-request read cache: one entry per table. */
+  private cache = new Map<string, CacheEntry>();
+  /** Increments on every beginRequest(); same-request memoisation is
+   *  keyed off this, so a tab read twice in one request hits the Sheet
+   *  at most once even for the auth tables. */
+  private requestId = 0;
   private ensured = false;
   private ensuring = false;
   private ensurePromise: Promise<void> | null = null;
 
   constructor(private client: SheetsClient) {}
 
-  /** Clear the per-request read cache (called once per HTTP request). */
+  /**
+   * Start a new request: same-request memoisation restarts, but the
+   * cross-request cache survives (TTL-checked in load()).
+   */
   beginRequest(): void {
-    this.cache.clear();
+    this.requestId += 1;
   }
 
   // -- reads ---------------------------------------------------------------
 
   async load(def: TableDef): Promise<Record<string, unknown>[]> {
     await this.ensure();
-    const cached = this.cache.get(def.key);
-    if (cached) return cached;
+    const entry = this.cache.get(def.key);
+    if (entry) {
+      // Same request: memoised for every table, auth ones included.
+      if (entry.req === this.requestId) return entry.rows;
+      // Across requests: non-auth tabs are served from cache until the
+      // TTL expires; users/sessions are always re-read (auth must never
+      // be stale — see AUTH_TABLES).
+      if (!AUTH_TABLES.has(def.key) && Date.now() - entry.at < CACHE_TTL_MS) {
+        return entry.rows;
+      }
+    }
+    const rows = await this.loadFresh(def);
+    return rows;
+  }
+
+  /**
+   * Always read the tab from the Sheet and refresh the cache entry.
+   * Used by the mutating methods so a write is based on the current
+   * Sheet state, not on a cached snapshot.
+   */
+  private async loadFresh(def: TableDef): Promise<Record<string, unknown>[]> {
     const values = await this.client.getValues(rangeOf(def.tab, "A1:Z1000"));
     const headers = values[0] ?? [];
     const rows: Record<string, unknown>[] = [];
@@ -315,10 +368,10 @@ export class SheetsStore {
         seen.add(key);
         normalised.push({ ...row, key });
       }
-      this.cache.set(def.key, normalised);
+      this.cache.set(def.key, { rows: normalised, at: Date.now(), req: this.requestId });
       return normalised;
     }
-    this.cache.set(def.key, rows);
+    this.cache.set(def.key, { rows, at: Date.now(), req: this.requestId });
     return rows;
   }
 
@@ -415,7 +468,10 @@ export class SheetsStore {
       out.push(recordToRow(def, headers, row, display));
     }
     await this.client.updateValues(rangeOf(def.tab, "A1"), out);
-    this.cache.set(def.key, rows);
+    // The tab changed on the Sheet: drop the cached snapshot so the
+    // next read re-fetches (admin changes are visible immediately,
+    // never stale for a TTL).
+    this.cache.delete(def.key);
   }
 
   /**
@@ -429,7 +485,7 @@ export class SheetsStore {
     conflict: Conflict,
   ): Promise<Record<string, unknown>[]> {
     await this.ensure();
-    const rows = await this.load(def);
+    const rows = await this.loadFresh(def);
     const out: Record<string, unknown>[] = [];
     for (const values of valuesList) {
       const rec = this.fillDefaults(def, values);
@@ -460,7 +516,7 @@ export class SheetsStore {
     patch: Record<string, unknown>,
   ): Promise<{ before: Record<string, unknown>[]; after: Record<string, unknown>[] }> {
     await this.ensure();
-    const rows = await this.load(def);
+    const rows = await this.loadFresh(def);
     const before: Record<string, unknown>[] = [];
     const after: Record<string, unknown>[] = [];
     let changed = false;
@@ -481,7 +537,7 @@ export class SheetsStore {
     pred: Predicate,
   ): Promise<Record<string, unknown>[]> {
     await this.ensure();
-    const rows = await this.load(def);
+    const rows = await this.loadFresh(def);
     const removed = rows.filter((r) => pred(r));
     if (removed.length === 0) return [];
     const kept = rows.filter((r) => !pred(r));

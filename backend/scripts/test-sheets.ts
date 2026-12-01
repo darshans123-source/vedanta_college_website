@@ -448,6 +448,96 @@ const { verifyPassword } = await import("../src/auth");
 check("PBKDF2 verify round-trip", await verifyPassword("secret-123", hp));
 
 // ---------------------------------------------------------------------------
+// 5. Cross-request cache (60s TTL; users/sessions always fresh)
+// ---------------------------------------------------------------------------
+
+class CountingFake extends FakeSheetsClient {
+  reads = new Map<string, number>();
+  override async getValues(range: string): Promise<string[][]> {
+    const bang = range.indexOf("!");
+    const tab = (bang >= 0 ? range.slice(0, bang) : range)
+      .replace(/^'|'$/g, "")
+      .replace(/''/g, "'");
+    this.reads.set(tab, (this.reads.get(tab) ?? 0) + 1);
+    return super.getValues(range);
+  }
+  readsOf(tab: string): number {
+    return this.reads.get(tab) ?? 0;
+  }
+}
+
+const fake2 = new CountingFake();
+const h2 = await buildSheetsHandle(fake2);
+const ctx2 = { h: h2, storage: (await import("../src/storage")).getStorage() };
+const req2 = <N extends keyof typeof schemas.requestSchemas>(
+  name: N,
+  body: unknown,
+): schemas.ActionRequest<N> => {
+  const parsed = schemas.requestSchemas[name].safeParse(body);
+  if (!parsed.success) throw new Error(`bad test request for ${name}: ${parsed.error.message}`);
+  return parsed.data as schemas.ActionRequest<N>;
+};
+const seed2 = await services.seedPlatform(ctx2, req2("seedPlatform", {}));
+check("cache setup: seed creates structure", seed2.seeded === true);
+
+// First public-site load reads every tab; the second (new request)
+// must not re-read the non-auth tabs.
+h2.beginRequest?.();
+await services.getPublicSite(ctx2, req2("getPublicSite", {}));
+const deptReads1 = fake2.readsOf("Departments");
+const courseReads1 = fake2.readsOf("Courses");
+check("cache: first site load reads Departments", deptReads1 >= 1, String(deptReads1));
+h2.beginRequest?.();
+await services.getPublicSite(ctx2, req2("getPublicSite", {}));
+check(
+  "cache: second site load re-reads no non-auth tab",
+  fake2.readsOf("Departments") === deptReads1 && fake2.readsOf("Courses") === courseReads1,
+  `Departments ${deptReads1}->${fake2.readsOf("Departments")}, Courses ${courseReads1}->${fake2.readsOf("Courses")}`,
+);
+// But the Users tab (auth) is re-read on every request.
+check(
+  "cache: Users tab re-read on every request (auth never stale)",
+  fake2.readsOf("Users") >= 2,
+  String(fake2.readsOf("Users")),
+);
+
+// A write invalidates: a new announcement shows up on the next load.
+const admin2 = await services.setupAdmin(
+  ctx2,
+  req2("setupAdmin", { name: "ADMIN", email: "admin2@example.com", password: "adminpass123" }),
+);
+await services.saveAnnouncement(
+  ctx2,
+  req2("saveAnnouncement", { token: admin2.token, title: "Cache test", body: "Cache body", audience: "all", pinned: false }),
+);
+h2.beginRequest?.();
+const site3 = await services.getPublicSite(ctx2, req2("getPublicSite", {}));
+check(
+  "cache: announcement saved after caching is visible immediately",
+  site3.announcements.some((a) => a.title === "Cache test"),
+  JSON.stringify(site3.announcements.map((a) => a.title)),
+);
+
+// A password change takes effect on the next login (users never cached).
+const stu2 = await services.saveUser(
+  ctx2,
+  req2("saveUser", { token: admin2.token, role: "student", name: "Cache Stu", email: "cachestu@example.com", password: "pass12345", courseId: 3, semester: 1 }),
+);
+const stuLogin = await services.login(ctx2, req2("login", { email: "cachestu@example.com", password: "pass12345" }));
+await services.changePassword(
+  ctx2,
+  req2("changePassword", { token: stuLogin.token, currentPassword: "pass12345", newPassword: "pass67890" }),
+);
+try {
+  await services.login(ctx2, req2("login", { email: "cachestu@example.com", password: "pass12345" }));
+  check("cache: old password rejected right after change", false);
+} catch {
+  check("cache: old password rejected right after change", true);
+}
+const relog2 = await services.login(ctx2, req2("login", { email: "cachestu@example.com", password: "pass67890" }));
+check("cache: new password works right after change", Boolean(relog2.token));
+
+// ---------------------------------------------------------------------------
 // Summary
 // ---------------------------------------------------------------------------
 

@@ -134,7 +134,7 @@ export function createApp(): express.Express {
     app[route.method](route.path, async (req: Request, res: Response, next: NextFunction) => {
       try {
         const h = await getDb();
-        // Fresh read cache for this request (Sheets handle only).
+        // New request boundary for the Sheets read cache (Sheets handle only).
         h.beginRequest?.();
         const storage = getStorage();
         // Merge path params (ids), query/body fields and the Bearer token

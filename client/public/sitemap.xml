@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- The public website is one page address: its sections (Home, About,
+       Academic Programs, Departments, Faculty & Staff, Events, Sports, NSS,
+       Laboratory, E-Learning, Contact) are views of this single URL, so the
+       sitemap lists the site's one canonical address. -->
+  <url>
+    <loc>https://vedantha-college-full-stack-website-zeta.vercel.app/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

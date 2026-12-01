@@ -67,10 +67,28 @@ html {
 
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
+  /* Soft ambient navy/gold washes behind everything, so the frosted-glass
+     surfaces have something to refract. Kept very low-contrast on purpose. */
+  background:
+    radial-gradient(62rem 30rem at 88% -12%, rgba(194, 161, 77, 0.13), transparent 62%),
+    radial-gradient(54rem 28rem at -12% -4%, rgba(10, 31, 68, 0.07), transparent 58%),
+    radial-gradient(46rem 24rem at 50% 115%, rgba(194, 161, 77, 0.07), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background:
+      radial-gradient(62rem 30rem at 88% -12%, rgba(194, 161, 77, 0.1), transparent 62%),
+      radial-gradient(54rem 28rem at -12% -4%, rgba(38, 68, 128, 0.22), transparent 58%),
+      radial-gradient(46rem 24rem at 50% 115%, rgba(194, 161, 77, 0.05), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
 }
 
 ::selection {
@@ -84,6 +102,99 @@ body {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+/* ── Premium glassmorphism system (navy / gold) ─────────────────────────
+   .glass-surface — the standard frosted card used across the public site,
+   the student/staff portals and the admin dashboard. Translucent surface,
+   strong blur, a soft gold-tinted border, a lit top edge and a deep soft
+   shadow. Falls back to a near-solid surface where backdrop-filter is
+   unavailable, so text stays readable everywhere. */
+.glass-surface {
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--surface) 88%, transparent),
+    color-mix(in srgb, var(--surface) 68%, transparent)
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--border));
+  box-shadow:
+    0 10px 34px rgba(10, 31, 68, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  .glass-surface {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.09),
+      rgba(255, 255, 255, 0.04)
+    );
+    border-color: color-mix(in srgb, var(--gold) 30%, transparent);
+    box-shadow:
+      0 12px 36px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* Stronger glass for standalone panels on the navy backdrop (sign-in card,
+   dialogs): brighter, thicker blur, gold ring. */
+.glass-auth {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--surface) 96%, transparent),
+    color-mix(in srgb, var(--surface) 86%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  box-shadow:
+    0 30px 70px rgba(3, 10, 26, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+@media (prefers-color-scheme: dark) {
+  .glass-auth {
+    background: linear-gradient(
+      155deg,
+      rgba(24, 44, 84, 0.88),
+      rgba(13, 27, 56, 0.86)
+    );
+    box-shadow:
+      0 30px 70px rgba(0, 0, 0, 0.6),
+      0 0 0 1px rgba(255, 255, 255, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+}
+
+/* Navy glass panel: a deep navy gradient base (so white text stays
+   readable on light pages) finished like glass — gold-tinted border, lit
+   top edge, soft sheen and a deep shadow. */
+.glass-navy-panel {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 55%),
+    linear-gradient(160deg, #122c5c, #0a1f44 58%, #071736);
+  border: 1px solid rgba(194, 161, 77, 0.4);
+  box-shadow:
+    0 18px 46px rgba(6, 21, 48, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Frosted navy glass for use ON navy sections (cards over the dark bg). */
+.glass-navy {
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.045)
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(194, 161, 77, 0.35);
+  box-shadow:
+    0 14px 40px rgba(3, 10, 26, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* Phone tap targets: at least 32px tall. */

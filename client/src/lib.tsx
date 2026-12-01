@@ -1,8 +1,6 @@
 // Shared types, helpers and small UI building blocks for the platform.
 
 import { useState, type ReactNode } from "react";
-import { api, type ApiResponse } from "./api";
-
 /** Reads a File as base64 (data URL stripped to the raw payload). */
 export async function fileToBase64(file: File): Promise<{ dataBase64: string; mimeType: string }> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -14,6 +12,7 @@ export async function fileToBase64(file: File): Promise<{ dataBase64: string; mi
   const dataBase64 = dataUrl.split(",", 2)[1] ?? "";
   return { dataBase64, mimeType: file.type || "application/octet-stream" };
 }
+import { api, type ApiResponse } from "./api";
 import collegeLogo from "./assets/college-logo.jpg";
 
 export type PublicSiteData = ApiResponse<typeof api, "getPublicSite">;
@@ -87,7 +86,7 @@ export async function downloadMaterial(id: number): Promise<void> {
 }
 
 export const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base text-[var(--text)] placeholder:text-[var(--dim)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30";
+  "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)]/75 px-3 py-2 text-base text-[var(--text)] shadow-[inset_0_1px_2px_rgba(10,31,68,0.05)] backdrop-blur-md transition placeholder:text-[var(--dim)] focus:border-[var(--gold)] focus:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30";
 
 export function Field({
   label,
@@ -125,7 +124,7 @@ export function PrimaryBtn({
       type={type ?? "button"}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[0_8px_22px_rgba(10,31,68,0.28)] ring-1 ring-white/15 transition hover:brightness-125 hover:shadow-[0_10px_26px_rgba(10,31,68,0.34)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none ${className}`}
     >
       {children}
     </button>
@@ -148,7 +147,7 @@ export function GhostBtn({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--text)] transition hover:border-[var(--gold)] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)]/70 px-4 py-2 text-sm font-medium text-[var(--text)] shadow-sm backdrop-blur-md transition hover:border-[var(--gold)] hover:shadow disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {children}
     </button>
@@ -168,7 +167,7 @@ export function GoldBtn({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44] transition hover:brightness-110 ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44] shadow-[0_8px_22px_rgba(194,161,77,0.4)] ring-1 ring-white/25 transition hover:brightness-110 hover:shadow-[0_10px_28px_rgba(194,161,77,0.5)] ${className}`}
     >
       {children}
     </button>
@@ -231,12 +230,12 @@ export function Modal({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#061530]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[var(--surface)] p-5 shadow-2xl sm:rounded-2xl">
+      <div className="glass-auth max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl p-5 sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h3 className="font-display text-xl font-semibold text-[var(--text)]">{title}</h3>
           <button
@@ -256,7 +255,7 @@ export function Modal({
 
 export function EmptyState({ text }: { text: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-alt)] px-4 py-8 text-center text-sm text-[var(--dim)]">
+    <div className="rounded-xl border border-dashed border-[var(--gold)]/45 bg-[var(--surface)]/55 px-4 py-8 text-center text-sm text-[var(--dim)] backdrop-blur-md">
       {text}
     </div>
   );

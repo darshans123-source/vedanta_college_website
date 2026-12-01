@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vedantha-college-full-stack-website-zeta.vercel.app/sitemap.xml

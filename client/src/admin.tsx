@@ -191,7 +191,7 @@ function StatCard({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition hover:border-[var(--gold)]"
+      className="rounded-xl glass-surface p-4 text-left transition hover:border-[var(--gold)]"
     >
       <span className="flex items-center gap-2 text-[var(--dim)]">{icon}</span>
       <span className="mt-2 block font-display text-3xl font-bold text-[var(--text)]">{value}</span>
@@ -204,7 +204,7 @@ function AdminOverview({ data, onTab }: { data: AdminData; onTab: (t: string) =>
   const pending = data.enquiries.filter((e) => !e.handled).length;
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-[#0a1f44] p-6 text-white">
+      <section className="glass-navy-panel rounded-2xl p-6 text-white">
         <h2 className="font-display text-2xl font-bold sm:text-3xl">Administration</h2>
         <p className="mt-1 text-sm text-white/75">
           Manage the whole platform — people, academics, content and communication — from here.
@@ -230,7 +230,7 @@ function AdminOverview({ data, onTab }: { data: AdminData; onTab: (t: string) =>
           ) : (
             <div className="space-y-2">
               {data.announcements.slice(0, 3).map((a) => (
-                <div key={a.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div key={a.id} className="rounded-xl glass-surface p-4">
                   <p className="font-semibold text-[var(--text)]">{a.title}</p>
                   <p className="mt-0.5 line-clamp-2 text-sm text-[var(--dim)]">{a.body}</p>
                   <p className="mt-1 text-xs text-[var(--dim)]">
@@ -250,7 +250,7 @@ function AdminOverview({ data, onTab }: { data: AdminData; onTab: (t: string) =>
           ) : (
             <div className="space-y-2">
               {data.activities.slice(0, 4).map((a) => (
-                <div key={a.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div key={a.id} className="rounded-xl glass-surface p-4">
                   <p className="font-semibold text-[var(--text)]">
                     {a.title}
                     <span className="ml-2 rounded-full bg-[#0a1f44]/5 px-2 py-0.5 text-[11px] font-semibold uppercase text-[var(--dim)]">
@@ -299,7 +299,7 @@ function PeopleManager({ token, data }: { token: string; data: AdminData }) {
             className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium capitalize ${
               role === r
                 ? "bg-[#0a1f44] text-white"
-                : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                : "glass-surface text-[var(--text)]"
             }`}
           >
             {r === "admin" ? "Admins" : `${r}s`} ({data.users.filter((u) => u.role === r).length})
@@ -323,7 +323,7 @@ function PeopleManager({ token, data }: { token: string; data: AdminData }) {
           {people.map((u) => (
             <div
               key={u.id}
-              className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
+              className="flex flex-wrap items-center gap-3 rounded-xl glass-surface p-4"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0a1f44] font-display font-bold text-[var(--gold)]">
                 {u.name.charAt(0)}
@@ -569,7 +569,7 @@ function CoursesManager({ token, data }: { token: string; data: AdminData }) {
       ) : (
         <div className="space-y-2">
           {data.courses.map((c) => (
-            <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl glass-surface p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[var(--text)]">
                   {c.name}
@@ -699,7 +699,7 @@ function DepartmentsManager({ token, data }: { token: string; data: AdminData })
       ) : (
         <div className="space-y-2">
           {data.departments.map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div key={d.id} className="flex flex-wrap items-center gap-3 rounded-xl glass-surface p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[var(--text)]">{d.name}</p>
                 <p className="text-sm text-[var(--dim)]">{d.description}</p>
@@ -803,7 +803,7 @@ function SubjectsManager({ token, data }: { token: string; data: AdminData }) {
       ) : (
         <div className="space-y-2">
           {subjects.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div key={s.id} className="flex flex-wrap items-center gap-3 rounded-xl glass-surface p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[var(--text)]">{s.name}</p>
                 <p className="text-xs text-[var(--dim)]">
@@ -927,7 +927,7 @@ function AllMaterials({ token, data }: { token: string; data: AdminData }) {
       ) : (
         <div className="space-y-2">
           {data.materials.map((m) => (
-            <div key={m.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div key={m.id} className="flex flex-wrap items-center gap-3 rounded-xl glass-surface p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[var(--text)]">{m.title}</p>
                 <p className="text-xs text-[var(--dim)]">
@@ -985,7 +985,7 @@ function AnnouncementsManager({ token, data }: { token: string; data: AdminData 
       ) : (
         <div className="space-y-2">
           {data.announcements.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div key={a.id} className="flex flex-wrap items-start gap-3 rounded-xl glass-surface p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[var(--text)]">
                   {a.title}
@@ -1115,7 +1115,7 @@ function EventsManager({ token, data }: { token: string; data: AdminData }) {
       ) : (
         <div className="space-y-2">
           {data.events.map((e) => (
-            <div key={e.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div key={e.id} className="flex flex-wrap items-center gap-3 rounded-xl glass-surface p-4">
               {e.imageUrl ? (
                 <img src={e.imageUrl} alt={`Photograph from ${e.title}`} className="h-14 w-20 shrink-0 rounded-lg object-cover" loading="lazy" />
               ) : null}
@@ -1251,7 +1251,7 @@ function ActivitiesManager({ token, data }: { token: string; data: AdminData }) 
       ) : (
         <div className="space-y-2">
           {data.activities.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-xl glass-surface p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[var(--text)]">
                   {a.title}
@@ -1452,7 +1452,7 @@ function SettingsManager({ token, data }: { token: string; data: AdminData }) {
           setSavedMsg(null);
           save.mutate();
         }}
-        className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5"
+        className="space-y-3 rounded-xl glass-surface p-5"
       >
         <h2 className="flex items-center gap-2 font-display text-2xl font-semibold text-[var(--text)]">
           <SettingsIcon className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> Website content
@@ -1492,7 +1492,7 @@ function SettingsManager({ token, data }: { token: string; data: AdminData }) {
           setSavedMsg(null);
           saveDrive.mutate();
         }}
-        className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5"
+        className="space-y-3 rounded-xl glass-surface p-5"
       >
         <h3 className="font-display text-xl font-semibold text-[var(--text)]">
           Study-materials Google Drive link

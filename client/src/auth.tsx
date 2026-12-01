@@ -40,8 +40,10 @@ export function AuthScreen({
   const [resetOpen, setResetOpen] = useState(false);
   const showSetup = mode === "login" && adminSetupRequired && !setupSkipped;
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0a1f44] px-4 py-10">
-      <div className="w-full max-w-md">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0a1f44] px-4 py-10">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-32 right-[-10%] h-96 w-96 rounded-full bg-[var(--gold)]/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-[-20%] left-[-8%] h-96 w-96 rounded-full bg-[#2c4f8f]/50 blur-3xl" />
+      <div className="relative w-full max-w-md">
         <button
           type="button"
           onClick={onBack}
@@ -49,7 +51,7 @@ export function AuthScreen({
         >
           ← Back to the college website
         </button>
-        <div className="rounded-2xl bg-[var(--surface)] p-6 shadow-2xl sm:p-8">
+        <div className="glass-auth rounded-2xl p-6 sm:p-8">
           <div className="mb-5 flex items-center gap-3">
             <CollegeLogo size={46} />
             <div>
@@ -151,7 +153,7 @@ function RoleGuide({ onRegister }: { onRegister: () => void }) {
         One sign-in for everyone — use the email and password of your own account
         and the platform opens the dashboard for your role.
       </p>
-      <ul className="mt-3 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-alt)]">
+      <ul className="glass-surface mt-3 divide-y divide-[var(--border)]/70 rounded-xl">
         <RoleRow
           icon={<GraduationCap className="h-5 w-5" aria-hidden="true" />}
           title="Student"

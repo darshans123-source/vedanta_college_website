@@ -53,6 +53,13 @@ export function App() {
     if (me.data) setUser(me.data.user);
   }, [me.data]);
 
+  // Titles for the non-website views (the public pages set their own).
+  useEffect(() => {
+    if (view === "login") document.title = "Sign in | Vedantha College, Raichur";
+    else if (view === "register") document.title = "Register as a Student | Vedantha College, Raichur";
+    else if (view === "dashboard") document.title = "My Dashboard | Vedantha College, Raichur";
+  }, [view]);
+
   useEffect(() => {
     if (token && me.error) {
       window.localStorage.removeItem(TOKEN_KEY);

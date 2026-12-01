@@ -10,6 +10,7 @@
 // Run with: bun run build:client   (or `bun ./client/build.mjs` directly)
 
 import { basename } from "node:path";
+import { cpSync, copyFileSync, existsSync } from "node:fs";
 import tailwindPlugin from "bun-plugin-tailwind";
 
 const ENTRY = "./client/index.html";
@@ -60,5 +61,14 @@ for (const output of result.outputs) {
   }
   if (changed) await Bun.write(output.path, text);
 }
+
+// Static SEO files: Bun.build does not copy `client/public/` — copy it to
+// the dist root so robots.txt / sitemap.xml are served, and publish the
+// college logo as og-logo.jpg (the file already lives in the repo at
+// client/src/assets/college-logo.jpg, so no binary push is needed).
+if (existsSync("./client/public")) {
+  cpSync("./client/public", OUTDIR, { recursive: true });
+}
+copyFileSync("./client/src/assets/college-logo.jpg", `${OUTDIR}/og-logo.jpg`);
 
 console.log(`Client built to ${OUTDIR}`);

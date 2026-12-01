@@ -73,7 +73,7 @@ export function PortalShell({
           : "Alumni";
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <header className="sticky top-0 z-40 bg-[#0a1f44] pt-safe text-white shadow">
+      <header className="sticky top-0 z-40 border-b border-[var(--gold)]/25 bg-[#0a1f44]/88 pt-safe text-white shadow-[0_12px_36px_rgba(6,21,48,0.32)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <CollegeLogo size={38} />
@@ -157,7 +157,7 @@ export function AnnouncementList({ items }: { items: Announcement[] }) {
       {items.map((a) => (
         <article
           key={a.id}
-          className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
+          className="rounded-xl glass-surface p-4"
         >
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-[var(--text)]">{a.title}</h3>
@@ -185,7 +185,7 @@ export function EventList({ items }: { items: CollegeEvent[] }) {
       {items.map((e) => (
         <article
           key={e.id}
-          className="flex gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
+          className="flex gap-4 rounded-xl glass-surface p-4"
         >
           {e.imageUrl ? (
             <img
@@ -276,7 +276,7 @@ export function ProfileEditor({
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5"
+      className="space-y-3 rounded-xl glass-surface p-5"
     >
       <h3 className="flex items-center gap-2 font-display text-xl font-semibold text-[var(--text)]">
         <UserRound className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> My profile
@@ -369,7 +369,7 @@ export function PasswordChanger({ token }: { token: string }) {
   return (
     <form
       onSubmit={onSubmit}
-      className="mt-4 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5"
+      className="mt-4 space-y-3 rounded-xl glass-surface p-5"
     >
       <h3 className="font-display text-xl font-semibold text-[var(--text)]">Change password</h3>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -487,7 +487,7 @@ function StudentBody({
                   .map((s) => {
                     const count = data.materials.filter((m) => m.subjectId === s.id).length;
                     return (
-                      <div key={s.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                      <div key={s.id} className="rounded-xl glass-surface p-4">
                         <p className="text-xs font-semibold text-[var(--dim)]">{s.code || "—"}</p>
                         <h3 className="mt-0.5 font-semibold text-[var(--text)]">{s.name}</h3>
                         <p className="mt-1 text-xs text-[var(--dim)]">
@@ -594,7 +594,7 @@ function StudentBody({
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {currentSubjects.map((s) => (
-              <div key={s.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div key={s.id} className="rounded-xl glass-surface p-4">
                 <p className="text-xs font-semibold text-[var(--dim)]">{s.code || "—"}</p>
                 <h3 className="mt-0.5 font-semibold text-[var(--text)]">{s.name}</h3>
               </div>
@@ -652,7 +652,7 @@ function StudentMaterials({ data }: { data: StudentData }) {
             className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium ${
               kind === c.key
                 ? "bg-[#0a1f44] text-white"
-                : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                : "glass-surface text-[var(--text)]"
             }`}
           >
             {c.label}
@@ -664,7 +664,7 @@ function StudentMaterials({ data }: { data: StudentData }) {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((m) => (
-            <article key={m.id} className="flex flex-col rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <article key={m.id} className="flex flex-col rounded-xl glass-surface p-4">
               <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#0a1f44]/5 px-2 py-0.5 text-[11px] font-semibold text-[var(--text)]">
                 <BookOpen className="h-3 w-3 text-[var(--gold)]" aria-hidden="true" />
                 {KIND_LABEL[m.kind]}
@@ -733,7 +733,7 @@ export function MarksTable({ data }: { data: StudentData }) {
           <h3 className="mb-2 font-display text-xl font-semibold text-[var(--text)]">
             Semester {sem}
           </h3>
-          <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+          <div className="overflow-hidden rounded-xl glass-surface">
             {rows.map((m, i) => {
               const total = (m.internal ?? 0) + (m.external ?? 0);
               const hasAny = m.internal != null || m.external != null;
@@ -939,7 +939,7 @@ export function UploadMaterialForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5"
+      className="space-y-3 rounded-xl glass-surface p-5"
     >
       <h2 className="flex items-center gap-2 font-display text-2xl font-semibold text-[var(--text)]">
         <FileUp className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> Upload study material
@@ -1033,7 +1033,7 @@ function MyMaterials({ token, data }: { token: string; data: StaffData }) {
       <FormError message={error} />
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {data.myMaterials.map((m) => (
-        <article key={m.id} className="flex flex-col rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <article key={m.id} className="flex flex-col rounded-xl glass-surface p-4">
           <span className="inline-flex w-fit rounded-full bg-[#0a1f44]/5 px-2 py-0.5 text-[11px] font-semibold text-[var(--text)]">
             {KIND_LABEL[m.kind]}
           </span>
@@ -1075,7 +1075,7 @@ export function MarksEntry({ token, data }: { token: string; data: StaffData }) 
     : [];
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+      <div className="rounded-xl glass-surface p-5">
         <h2 className="font-display text-2xl font-semibold text-[var(--text)]">Internal assessment entry</h2>
         <p className="mt-1 text-sm text-[var(--dim)]">
           Internal marks are out of {data.settings.internalMax} and external marks out of{" "}
@@ -1161,7 +1161,7 @@ function MarksForStudent({
       {semesters.map((sem) => (
         <section key={sem} aria-label={`Semester ${sem} marks entry`}>
           <h3 className="mb-2 font-display text-xl font-semibold text-[var(--text)]">Semester {sem}</h3>
-          <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+          <div className="overflow-hidden rounded-xl glass-surface">
             {subjects
               .filter((s) => s.semester === sem)
               .map((s, i) => {
@@ -1248,7 +1248,7 @@ function StudentsManager({ token, data }: { token: string; data: StaffData }) {
       {filtered.map((s) => (
         <div
           key={s.id}
-          className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end"
+          className="grid gap-3 rounded-xl glass-surface p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end"
         >
           <div>
             <p className="font-semibold text-[var(--text)]">{s.name}</p>

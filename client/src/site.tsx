@@ -111,10 +111,94 @@ function coursePhoto(name: string): string {
   return classroomImg;
 }
 
-const glassCard =
-  "rounded-2xl border border-white/60 bg-white/75 shadow-[0_8px_30px_rgba(10,31,68,0.07)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]";
-const cardCls =
-  "rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_6px_24px_rgba(10,31,68,0.05)]";
+const glassCard = "glass-surface rounded-2xl";
+const cardCls = "glass-surface rounded-2xl";
+
+/* Per-page SEO: the public site is a single-page app whose pages are
+   client-side views, so each view sets its own document title and meta
+   description (and matching Open Graph values) while it is open. Copy uses
+   only the college's verified facts — name, place, phone, programmes as
+   configured on this site — nothing invented. */
+const SITE_BASE = "https://vedantha-college-full-stack-website-zeta.vercel.app";
+const PAGE_SEO: Record<PageId, { title: string; description: string }> = {
+  home: {
+    title: "Vedantha College, Raichur — PU & Degree College on Mantralayam Road",
+    description:
+      "Vedantha College, Raichur — PU Science and Commerce and degree programmes (BCA, B.Com, BBA, BA) on Mantralayam Road. Check internal assessment marks, download subject-wise notes and follow campus events on the college's digital platform.",
+  },
+  about: {
+    title: "About Vedantha College, Raichur — Vision, Mission & Assessment",
+    description:
+      "About Vedantha College, Raichur: the college's vision, mission, its alumni, and how students are assessed — 80 external + 20 internal marks, subject to college confirmation.",
+  },
+  programs: {
+    title: "Academic Programs — PU & Degree Courses | Vedantha College, Raichur",
+    description:
+      "PU and degree programmes at Vedantha College, Raichur, organised semester-wise with subjects, study materials and internal assessment: PU Science, PU Commerce, BCA, B.Com, BBA and BA.",
+  },
+  departments: {
+    title: "Departments | Vedantha College, Raichur",
+    description:
+      "The academic departments of Vedantha College, Raichur, and the PU and degree programmes each department supports.",
+  },
+  faculty: {
+    title: "Faculty & Staff | Vedantha College, Raichur",
+    description:
+      "Teaching and administrative staff of Vedantha College, Raichur, with their qualifications, expertise and responsibilities.",
+  },
+  events: {
+    title: "Events & Activities | Vedantha College, Raichur",
+    description:
+      "College festivals, cultural programmes, technical events, workshops, seminars and annual celebrations at Vedantha College, Raichur.",
+  },
+  sports: {
+    title: "Sports | Vedantha College, Raichur",
+    description:
+      "Sports activities, competitions, student participation and achievements at Vedantha College, Raichur.",
+  },
+  nss: {
+    title: "NSS Activities | Vedantha College, Raichur",
+    description:
+      "NSS activities, social service programmes and community development work by students of Vedantha College, Raichur.",
+  },
+  laboratory: {
+    title: "Laboratory — Computer & Science Labs | Vedantha College, Raichur",
+    description:
+      "Computer and science laboratories at Vedantha College, Raichur — practical learning spaces for PU and degree students, with subject-wise lab materials in E-Learning.",
+  },
+  elearning: {
+    title: "E-Learning — Notes & Question Papers | Vedantha College, Raichur",
+    description:
+      "The digital academic library of Vedantha College, Raichur: subject-wise notes, question papers and practical resources for PU and degree courses.",
+  },
+  contact: {
+    title: "Contact Vedantha College, Raichur — Address, Phone & Hours",
+    description:
+      "Contact Vedantha College: 1st Main, 4th Cross, Anusanagar, Mantralayam Road, Raichur 584103. Phone 074068 39000. Open Monday–Saturday, 9 AM–7 PM; Sunday closed.",
+  },
+};
+
+function setMeta(selector: string, attr: "content", value: string, key: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(selector);
+  if (!el) {
+    el = document.createElement("meta");
+    const [name, val] = key.split("=");
+    if (name && val) el.setAttribute(name, val);
+    document.head.appendChild(el);
+  }
+  el.setAttribute(attr, value);
+}
+
+function applyPageSeo(page: PageId) {
+  const seo = PAGE_SEO[page];
+  document.title = seo.title;
+  setMeta('meta[name="description"]', "content", seo.description, "name=description");
+  setMeta('meta[property="og:title"]', "content", seo.title, "property=og:title");
+  setMeta('meta[property="og:description"]', "content", seo.description, "property=og:description");
+  setMeta('meta[property="og:url"]', "content", `${SITE_BASE}/`, "property=og:url");
+  setMeta('meta[name="twitter:title"]', "content", seo.title, "name=twitter:title");
+  setMeta('meta[name="twitter:description"]', "content", seo.description, "name=twitter:description");
+}
 
 export function PublicSite({
   data,
@@ -138,6 +222,7 @@ export function PublicSite({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     setMenuOpen(false);
+    applyPageSeo(page);
   }, [page]);
 
   const go = (p: PageId) => setPage(p);
@@ -152,7 +237,7 @@ export function PublicSite({
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       {/* ── Navigation ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a1f44]/92 shadow-[0_10px_36px_rgba(6,21,48,0.28)] backdrop-blur-xl pt-safe">
+      <header className="sticky top-0 z-40 border-b border-[var(--gold)]/25 bg-[#0a1f44]/85 shadow-[0_12px_40px_rgba(6,21,48,0.35)] backdrop-blur-xl pt-safe">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <button
             type="button"
@@ -319,7 +404,7 @@ export function PublicSite({
                     <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{settings.mission || "To be published by the college."}</p>
                   </div>
                 </div>
-                <div className="mt-6 rounded-3xl bg-[#0a1f44] p-6 text-white shadow-lg">
+                <div className="glass-navy-panel mt-6 rounded-3xl p-6 text-white">
                   <h3 className="font-display text-lg font-semibold">Assessment structure</h3>
                   <p className="mt-1 text-sm leading-relaxed text-white/80">
                     Subjects are assessed out of {settings.externalMax + settings.internalMax} marks — {settings.externalMax} external + {settings.internalMax} internal assessment.
@@ -367,7 +452,7 @@ export function PublicSite({
             <CourseGroup title="PU Courses" courses={puCourses} />
             <div className="mt-12"><CourseGroup title="Degree Courses" courses={degreeCourses} /></div>
             {puCourses.length === 0 && degreeCourses.length === 0 ? <EmptyState text="Programmes will be listed here as the administration adds them." /> : null}
-            <div className="mt-10 rounded-3xl bg-[#0a1f44] p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div className="glass-navy-panel mt-10 rounded-3xl p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-6">
               <p className="text-sm leading-relaxed text-white/85">Looking for the department behind a programme? <span className="text-white">See Departments for department details.</span></p>
               <button type="button" onClick={() => go("departments")} className="mt-4 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44] sm:mt-0">View departments <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
             </div>
@@ -488,7 +573,7 @@ export function PublicSite({
                 <figcaption className="flex items-center gap-2 p-4 text-sm font-medium text-[var(--text)]"><BookOpen className="h-4 w-4 text-[var(--gold)]" aria-hidden="true" /> Subject-wise learning, organised by course and semester</figcaption>
               </figure>
             </div>
-            <div className="mt-6 rounded-3xl border border-[var(--gold)]/50 bg-[var(--surface)] p-6 shadow-[0_6px_24px_rgba(10,31,68,0.05)] sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div className="glass-surface mt-6 rounded-3xl p-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
               <div>
                 <h3 className="font-display text-xl font-semibold text-[var(--text)]">Study materials folder</h3>
                 <p className="mt-1 max-w-xl text-sm leading-relaxed text-[var(--dim)]">
@@ -702,7 +787,7 @@ function HomePage({
                 <span className="mt-1 block text-sm leading-relaxed text-[var(--dim)]">{e.desc}</span>
               </button>
             ))}
-            <div className="rounded-2xl bg-[#0a1f44] p-5 text-white shadow-lg">
+            <div className="glass-navy-panel rounded-2xl p-5 text-white">
               <p className="font-display text-xl font-semibold">Assessment, clearly structured</p>
               <p className="mt-1.5 text-sm leading-relaxed text-white/80">Subjects are assessed out of {settings.externalMax + settings.internalMax} marks — {settings.externalMax} external + {settings.internalMax} internal.</p>
               <p className="mt-2 text-xs text-[var(--gold-soft)]">{settings.assessmentNote}</p>

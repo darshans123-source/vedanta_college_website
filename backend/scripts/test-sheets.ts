@@ -38,22 +38,70 @@ class FakeSheetsClient implements SheetsClient {
     return raw.replace(/^'|'$/g, "").replace(/''/g, "'");
   }
 
+  /** Parse an A1 range into 1-based [row, col] corners. */
+  private static parseRange(range: string): { r1: number; c1: number; r2: number; c2: number } {
+    const bang = range.indexOf("!");
+    const rest = bang >= 0 ? range.slice(bang + 1) : "A1";
+    const m = /^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/.exec(rest);
+    if (!m) throw new Error(`FakeSheetsClient: unparseable range ${range}`);
+    const col = (s: string): number => {
+      let n = 0;
+      for (const ch of s) n = n * 26 + (ch.charCodeAt(0) - 64);
+      return n;
+    };
+    return {
+      r1: Number(m[2]),
+      c1: col(m[1]),
+      r2: m[4] ? Number(m[4]) : Number(m[2]),
+      c2: m[3] ? col(m[3]) : col(m[1]),
+    };
+  }
+
   async listSheets(): Promise<string[]> {
     return [...this.tabs.keys()];
   }
 
   async getValues(range: string): Promise<string[][]> {
     const tab = this.tabOf(range);
-    const rows = this.tabs.get(tab) ?? [];
-    return rows.map((r) => [...r]);
+    const rows = (this.tabs.get(tab) ?? []).map((r) => [...r]);
+    // The real API omits trailing empty rows.
+    let end = rows.length;
+    while (end > 0 && rows[end - 1].every((c) => c === "")) end -= 1;
+    return rows.slice(0, end);
   }
 
+  /**
+   * Faithful to the real API: overwrites ONLY the cells in the given
+   * rectangle (starting at the range's top-left cell). Cells outside it
+   * — including trailing rows below a shorter rewrite — are left alone.
+   * That is exactly the behaviour that used to resurrect deleted rows.
+   */
   async updateValues(range: string, values: string[][]): Promise<void> {
     const tab = this.tabOf(range);
-    this.tabs.set(
-      tab,
-      values.map((r) => [...r]),
-    );
+    const { r1, c1 } = FakeSheetsClient.parseRange(range);
+    const rows = this.tabs.get(tab) ?? [];
+    values.forEach((vrow, i) => {
+      const ri = r1 - 1 + i;
+      while (rows.length <= ri) rows.push([]);
+      const row = rows[ri];
+      vrow.forEach((cell, j) => {
+        const ci = c1 - 1 + j;
+        while (row.length <= ci) row.push("");
+        row[ci] = cell;
+      });
+    });
+    this.tabs.set(tab, rows);
+  }
+
+  async clearValues(range: string): Promise<void> {
+    const tab = this.tabOf(range);
+    const { r1, c1, r2, c2 } = FakeSheetsClient.parseRange(range);
+    const rows = this.tabs.get(tab) ?? [];
+    for (let ri = r1 - 1; ri <= r2 - 1 && ri < rows.length; ri += 1) {
+      const row = rows[ri];
+      for (let ci = c1 - 1; ci <= c2 - 1 && ci < row.length; ci += 1) row[ci] = "";
+    }
+    this.tabs.set(tab, rows);
   }
 
   async appendValues(range: string, values: string[][]): Promise<void> {
@@ -536,6 +584,117 @@ try {
 }
 const relog2 = await services.login(ctx2, req2("login", { email: "cachestu@example.com", password: "pass67890" }));
 check("cache: new password works right after change", Boolean(relog2.token));
+
+// ---------------------------------------------------------------------------
+// 6. Deletes really remove rows (no stale trailing rows after a rewrite)
+// ---------------------------------------------------------------------------
+// The fake now models the real values.update behaviour: it only
+// overwrites the cells it is given, so a rewrite that shrinks a tab
+// leaves the old bottom rows behind unless the code clears them.
+// These checks FAIL against the old persist() (update-only) and PASS
+// with rewriteTab() (write + clear the tail).
+
+const fake3 = new FakeSheetsClient();
+const h3 = await buildSheetsHandle(fake3);
+const ctx3 = { h: h3, storage: (await import("../src/storage")).getStorage() };
+const seed3 = await services.seedPlatform(ctx3, req2("seedPlatform", {}));
+check("delete setup: seed creates structure", seed3.seeded === true);
+const admin3 = await services.setupAdmin(
+  ctx3,
+  req2("setupAdmin", { name: "ADMIN", email: "admin3@example.com", password: "adminpass123" }),
+);
+
+// Two announcements, delete one: the tab must hold exactly the survivor.
+const annA = await services.saveAnnouncement(
+  ctx3,
+  req2("saveAnnouncement", { token: admin3.token, title: "Keep me", body: "first", audience: "all", pinned: false }),
+);
+const annB = await services.saveAnnouncement(
+  ctx3,
+  req2("saveAnnouncement", { token: admin3.token, title: "Delete me", body: "second", audience: "all", pinned: false }),
+);
+await services.deleteAnnouncement(ctx3, req2("deleteAnnouncement", { token: admin3.token, id: annB.id }));
+const annTab1 = await fake3.getValues("Announcements!A1:Z1000");
+check(
+  "delete: tab holds exactly the surviving announcement (no stale row)",
+  annTab1.length === 2 && annTab1[1][1] === "Keep me",
+  JSON.stringify(annTab1.map((r) => r[1])),
+);
+h3.beginRequest?.();
+const siteAfterDel = await services.getPublicSite(ctx3, req2("getPublicSite", {}));
+check(
+  "delete: public site shows exactly the surviving announcement",
+  siteAfterDel.announcements.length === 1 && siteAfterDel.announcements[0].title === "Keep me",
+  JSON.stringify(siteAfterDel.announcements.map((a) => a.title)),
+);
+
+// Delete the last one: the tab must be headers only.
+await services.deleteAnnouncement(ctx3, req2("deleteAnnouncement", { token: admin3.token, id: annA.id }));
+const annTab2 = await fake3.getValues("Announcements!A1:Z1000");
+check(
+  "delete: deleting the last row leaves the tab header-only",
+  annTab2.length === 1,
+  JSON.stringify(annTab2.map((r) => r[0])),
+);
+h3.beginRequest?.();
+const siteAfterDelAll = await services.getPublicSite(ctx3, req2("getPublicSite", {}));
+check(
+  "delete: public site shows no announcements after deleting the last",
+  siteAfterDelAll.announcements.length === 0,
+  String(siteAfterDelAll.announcements.length),
+);
+
+// Same shrink on a second table (events) via the service layer.
+const evA = await services.saveEvent(
+  ctx3,
+  req2("saveEvent", { token: admin3.token, title: "Keep event", category: "General", eventDate: "2026-12-10", venue: "Hall", description: "first" }),
+);
+const evB = await services.saveEvent(
+  ctx3,
+  req2("saveEvent", { token: admin3.token, title: "Drop event", category: "General", eventDate: "2026-12-11", venue: "Hall", description: "second" }),
+);
+await services.deleteEvent(ctx3, req2("deleteEvent", { token: admin3.token, id: evB.id }));
+const evTab = await fake3.getValues("Events!A1:Z1000");
+check(
+  "delete: events tab holds exactly the surviving event (no stale row)",
+  evTab.length === 2 && evTab[1][1] === "Keep event",
+  JSON.stringify(evTab.map((r) => r[1])),
+);
+void evA;
+
+// Deleting a user removes the Users row AND its Staff mirror row.
+await services.saveUser(
+  ctx3,
+  req2("saveUser", { token: admin3.token, role: "staff", name: "Delete Me Staff", email: "delstaff@example.com", password: "pass12345", departmentId: 1 }),
+);
+const staffTabBefore = await fake3.getValues("Staff!A1:Z1000");
+check(
+  "delete setup: staff mirror holds the new staff row",
+  staffTabBefore.some((r) => r[0] === "Delete Me Staff"),
+  JSON.stringify(staffTabBefore.map((r) => r[0])),
+);
+h3.beginRequest?.();
+const adminOverview = await services.getAdminOverview(ctx3, req2("getAdminOverview", { token: admin3.token }));
+const delStaff = (adminOverview.users as { id: number; email: string }[]).find(
+  (u) => u.email === "delstaff@example.com",
+);
+if (!delStaff) {
+  check("delete: staff user exists before delete", false);
+} else {
+  await services.deleteUser(ctx3, req2("deleteUser", { token: admin3.token, id: delStaff.id }));
+  const usersTab = await fake3.getValues("Users!A1:Z1000");
+  check(
+    "delete: Users tab has no row for the deleted staff member",
+    !usersTab.some((r) => r.includes("delstaff@example.com")),
+    JSON.stringify(usersTab.map((r) => r[3])),
+  );
+  const staffTabAfter = await fake3.getValues("Staff!A1:Z1000");
+  check(
+    "delete: Staff mirror has no row for the deleted staff member",
+    !staffTabAfter.some((r) => r[0] === "Delete Me Staff"),
+    JSON.stringify(staffTabAfter.map((r) => r[0])),
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Summary

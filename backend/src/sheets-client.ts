@@ -39,6 +39,13 @@ export interface SheetsClient {
   getValues(range: string): Promise<string[][]>;
   /** Overwrite a range with the given rows. */
   updateValues(range: string, values: string[][]): Promise<void>;
+  /**
+   * Blank the cells in a range (values only, formatting untouched).
+   * Needed because values.update only overwrites the cells it is given:
+   * rewriting a tab with fewer rows leaves the old trailing rows in
+   * place unless they are cleared explicitly.
+   */
+  clearValues(range: string): Promise<void>;
   /** Append rows at the end of a tab (range is the tab name, e.g. `Users`). */
   appendValues(range: string, values: string[][]): Promise<void>;
   /** Write several ranges in one request. */
@@ -136,6 +143,17 @@ class GoogleSheetsClient implements SheetsClient {
         range,
         valueInputOption: "USER_ENTERED",
         requestBody: { values },
+      });
+    } catch (err) {
+      this.wrap(err);
+    }
+  }
+
+  async clearValues(range: string): Promise<void> {
+    try {
+      await this.api.spreadsheets.values.clear({
+        spreadsheetId: this.spreadsheetId,
+        range,
       });
     } catch (err) {
       this.wrap(err);

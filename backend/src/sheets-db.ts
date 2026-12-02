@@ -460,6 +460,23 @@ export class SheetsStore {
     return display;
   }
 
+  /**
+   * Rewrite a whole tab (headers + body) so no stale trailing rows survive.
+   * `values.update` only overwrites the cells it is given: rewriting a tab
+   * with fewer rows used to leave the old bottom rows in place, so deleted
+   * rows came back on the next read. Write the new table first, then clear
+   * the rows below it — a failed write leaves the old table intact (the
+   * clear+write pair is not atomic, so a failed clear surfaces as an
+   * error instead of silently keeping the stale rows).
+   */
+  private async rewriteTab(tab: string, rows: string[][]): Promise<void> {
+    await this.client.updateValues(rangeOf(tab, "A1"), rows);
+    const tailStart = rows.length + 1; // 1-based row just below the written table
+    if (tailStart <= 1000) {
+      await this.client.clearValues(rangeOf(tab, `A${tailStart}:Z1000`));
+    }
+  }
+
   private async persist(def: TableDef, rows: Record<string, unknown>[]): Promise<void> {
     const headers = canonicalHeaders(def);
     const out: string[][] = [headers];
@@ -467,7 +484,7 @@ export class SheetsStore {
       const display = await this.displayFor(def, row);
       out.push(recordToRow(def, headers, row, display));
     }
-    await this.client.updateValues(rangeOf(def.tab, "A1"), out);
+    await this.rewriteTab(def.tab, out);
     // The tab changed on the Sheet: drop the cached snapshot so the
     // next read re-fetches (admin changes are visible immediately,
     // never stale for a TTL).
@@ -559,7 +576,7 @@ export class SheetsStore {
         });
         return out;
       });
-      await this.client.updateValues(rangeOf(tab, "A1"), [headers, ...body]);
+      await this.rewriteTab(tab, [headers, ...body]);
     }
   }
 
@@ -578,7 +595,7 @@ export class SheetsStore {
     const idx = body.findIndex((r) => (r[keyIdx] ?? "") === keyValue);
     if (idx >= 0) body[idx] = row;
     else body.push(row);
-    await this.client.updateValues(rangeOf(tab, "A1"), [headerRow, ...body]);
+    await this.rewriteTab(tab, [headerRow, ...body]);
   }
 
   private async removeMirrorRow(tab: string, keyHeader: string, keyValue: string): Promise<void> {
@@ -588,7 +605,7 @@ export class SheetsStore {
     const keyIdx = headerRow.indexOf(keyHeader);
     if (keyIdx < 0) return;
     const body = all.slice(1).filter((r) => (r[keyIdx] ?? "") !== keyValue);
-    await this.client.updateValues(rangeOf(tab, "A1"), [headerRow, ...body]);
+    await this.rewriteTab(tab, [headerRow, ...body]);
   }
 
   /** Keep the human Students / Staff tabs in step with the Users tab. Best-effort. */

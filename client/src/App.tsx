@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { fetchPublicSiteJson } from "./publicJson";
 import { CollegeLogo, TOKEN_KEY, type User } from "./lib";
 import { PublicSite } from "./site";
 import { AuthScreen } from "./auth";
@@ -37,9 +38,24 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Public site data comes from the published GitHub JSON files
+  // (GitHub Pages), not from the Sheet API — the Sheet allows only
+  // ~300 reads/min and the public site crashed under load. See
+  // publicJson.ts. Auth, dashboards and all writes still use the API.
   const site = useQuery({
     queryKey: ["public-site"],
+    queryFn: () => fetchPublicSiteJson(),
+  });
+
+  // The sign-in/register screens need the live admin flags, which are
+  // not in the published JSON. This is the only /api/site call left,
+  // and it runs only when someone opens sign-in or register.
+  const authFlags = useQuery({
+    queryKey: ["auth-flags"],
     queryFn: () => api.getPublicSite({}),
+    enabled: view === "login" || view === "register",
+    retry: false,
+    staleTime: 60_000,
   });
 
   const me = useQuery({
@@ -97,8 +113,8 @@ export function App() {
       <AuthScreen
         mode={view}
         courses={site.data?.courses ?? []}
-        adminSetupRequired={site.data?.adminSetupRequired ?? false}
-        adminResetAvailable={site.data?.adminResetAvailable ?? false}
+        adminSetupRequired={authFlags.data?.adminSetupRequired ?? false}
+        adminResetAvailable={authFlags.data?.adminResetAvailable ?? false}
         onDone={handleAuthDone}
         onSwitch={(m) => setView(m)}
         onBack={() => setView("site")}

@@ -446,7 +446,7 @@
         <summary>For the owner — setup &amp; the Google Apps Script (Code.gs)</summary>
 
         <h3>How it works</h3>
-        <p>Teachers edit two tabs in one Google Sheet — <strong>Marks</strong> and <strong>Materials</strong> — then click <strong>Publish Data → Sync to GitHub</strong>. The script converts each tab to JSON and pushes <code class="inline">marks.json</code> and <code class="inline">materials.json</code> to a GitHub repository. GitHub Pages serves those files as static JSON, so this page can be opened by 1,000+ students at once with no server and no rate-limit crashes. Everything is free.</p>
+        <p>Teachers edit one Google Sheet — departments, courses, subjects, marks, materials, announcements, events and more — then click <strong>Publish Data → Sync to GitHub</strong>. The script converts each tab to JSON and pushes all 9 files to the GitHub repository. GitHub Pages serves those files as static JSON, so this page can be opened by 1,000+ students at once with no server and no rate-limit crashes. Everything is free.</p>
 
         <h3>Setup steps</h3>
         <ol>
@@ -461,107 +461,146 @@
         <h3>Code.gs — paste into Extensions → Apps Script</h3>
         <div class="code-wrap">
           <button class="copy-btn" id="copy-code" type="button">Copy code</button>
-          <pre id="codegs"><code>// ============================================================
-//  CONFIG — edit these three values once, then save.
-// ============================================================
-var GITHUB_USERNAME = 'darshans123-source';   // <-- your GitHub username
-var REPO_NAME       = 'vedanta_college_website';       // <-- your repository name
-var GITHUB_TOKEN    = 'YOUR_GITHUB_TOKEN'; // <-- Personal Access Token
-                                           // (Contents: Read and write)
-var BRANCH = 'main';
+          <pre id="codegs"><code>/**
+ * Student Portal Data Pipeline — Google Sheets → GitHub JSON
+ * ============================================================
+ * SETUP (see the setup steps below):
+ * 1. Paste this file into your Google Sheet: Extensions → Apps Script.
+ * 2. Fill in GITHUB_TOKEN below (username and repo are already set).
+ * 3. Reload the Sheet. A &quot;Publish Data&quot; menu appears.
+ * 4. Click Publish Data → Sync to GitHub. All 9 JSON files below
+ *    are created/updated in your repo in one click.
+ *
+ * Your Sheet needs these 9 tabs named exactly: Departments, Courses,
+ * Subjects, Materials, Marks, Announcements, Events, Activities,
+ * Settings. Row 1 of each tab is the header row (headers become JSON keys).
+ *
+ * NEVER read or publish the Users, Sessions or Students tabs.
+ */
 
-// Adds the "Publish Data" menu when the spreadsheet opens.
+// ---------- CONFIG — FILL THESE IN ----------
+const GITHUB_USERNAME = &#x27;darshans123-source&#x27;;   // your GitHub username
+const REPO_NAME       = &#x27;vedanta_college_website&#x27;; // the existing repo that hosts your GitHub Pages site
+const BRANCH          = &#x27;main&#x27;;            // your repo&#x27;s default branch
+const GITHUB_TOKEN    = &#x27;YOUR_GITHUB_TOKEN&#x27;; // classic Personal Access Token with `repo` scope — fill in your own token, never a real one in this doc
+// Safer option: store the token in Apps Script Project Settings → Script Properties
+// (key: GITHUB_TOKEN) and use:
+// const GITHUB_TOKEN = PropertiesService.getScriptProperties().getProperty(&#x27;GITHUB_TOKEN&#x27;);
+// --------------------------------------------
+
+/** Adds the &quot;Publish Data&quot; menu when the Sheet opens. */
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu('Publish Data')
-    .addItem('Sync to GitHub', 'syncToGitHub')
+    .createMenu(&#x27;Publish Data&#x27;)
+    .addItem(&#x27;Sync to GitHub&#x27;, &#x27;syncToGitHub&#x27;)
     .addToUi();
 }
 
-// Reads a tab and returns an array of objects,
-// using Row 1 headers as the keys.
+/** Reads all 9 public tabs and publishes all 9 JSON files to GitHub. */
+function syncToGitHub() {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const departments = sheetToJson(&#x27;Departments&#x27;);
+    const courses = sheetToJson(&#x27;Courses&#x27;);
+    const subjects = sheetToJson(&#x27;Subjects&#x27;);
+    // Materials: drop the internal BlobKey column, add hasFile true/false.
+    const materials = sheetToJson(&#x27;Materials&#x27;).map(function (m) {
+      var hasFile = !!(m.BlobKey &amp;&amp; String(m.BlobKey).trim() !== &#x27;&#x27;);
+      delete m.BlobKey;
+      m.hasFile = hasFile;
+      return m;
+    });
+    const marks = sheetToJson(&#x27;Marks&#x27;);
+    // Announcements: publish ONLY rows whose Audience is exactly &quot;all&quot;.
+    // Staff/student notices must never go public. This also drops the
+    // known empty ghost row (its Audience cell is blank, not &quot;all&quot;).
+    const announcements = sheetToJson(&#x27;Announcements&#x27;).filter(function (a) {
+      return a.Audience === &#x27;all&#x27;;
+    });
+    const events = sheetToJson(&#x27;Events&#x27;);
+    const activities = sheetToJson(&#x27;Activities&#x27;);
+    // Settings: publish as ONE flat object {Setting: Value}, not an array.
+    const settings = {};
+    sheetToJson(&#x27;Settings&#x27;).forEach(function (s) {
+      if (s.Setting) settings[s.Setting] = s.Value;
+    });
+
+    pushToGitHub(&#x27;departments.json&#x27;, departments);
+    pushToGitHub(&#x27;courses.json&#x27;, courses);
+    pushToGitHub(&#x27;subjects.json&#x27;, subjects);
+    pushToGitHub(&#x27;materials.json&#x27;, materials);
+    pushToGitHub(&#x27;marks.json&#x27;, marks);
+    pushToGitHub(&#x27;announcements.json&#x27;, announcements);
+    pushToGitHub(&#x27;events.json&#x27;, events);
+    pushToGitHub(&#x27;activities.json&#x27;, activities);
+    pushToGitHub(&#x27;settings.json&#x27;, settings);
+
+    ui.alert(&#x27;Sync complete!\n\n&#x27; +
+      &#x27;departments.json: &#x27; + departments.length + &#x27; rows\n&#x27; +
+      &#x27;courses.json: &#x27; + courses.length + &#x27; rows\n&#x27; +
+      &#x27;subjects.json: &#x27; + subjects.length + &#x27; rows\n&#x27; +
+      &#x27;materials.json: &#x27; + materials.length + &#x27; rows\n&#x27; +
+      &#x27;marks.json: &#x27; + marks.length + &#x27; rows\n&#x27; +
+      &#x27;announcements.json: &#x27; + announcements.length + &#x27; rows\n&#x27; +
+      &#x27;events.json: &#x27; + events.length + &#x27; rows\n&#x27; +
+      &#x27;activities.json: &#x27; + activities.length + &#x27; rows\n&#x27; +
+      &#x27;settings.json: &#x27; + Object.keys(settings).length + &#x27; settings\n\n&#x27; +
+      &#x27;Your website will show the new data within a few minutes (GitHub Pages cache).&#x27;);
+  } catch (e) {
+    ui.alert(&#x27;Sync failed!\n\n&#x27; + e.message +
+      &#x27;\n\nCheck the token, repo name and tab names, then try again.&#x27;);
+    throw e;
+  }
+}
+
+/** Converts one tab into an array of objects using Row 1 headers as keys. */
 function sheetToJson(sheetName) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
-  if (!sheet) throw new Error('Tab not found: ' + sheetName);
-  var values = sheet.getDataRange().getValues();
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+  if (!sheet) throw new Error(&#x27;Tab not found: &quot;&#x27; + sheetName + &#x27;&quot;. Rename a tab to exactly &quot;&#x27; + sheetName + &#x27;&quot;.&#x27;);
+  const values = sheet.getDataRange().getValues();
   if (values.length &lt; 2) return [];
-  var headers = values[0].map(function (h) { return String(h).trim(); });
-  var rows = [];
+  const headers = values[0].map(function (h) { return String(h).trim(); });
+  const rows = [];
   for (var r = 1; r &lt; values.length; r++) {
     var row = values[r];
-    // Skip completely blank rows.
-    if (row.join('').trim() === '') continue;
+    var isEmpty = row.every(function (c) { return c === &#x27;&#x27; || c === null; });
+    if (isEmpty) continue;
     var obj = {};
     for (var c = 0; c &lt; headers.length; c++) {
-      if (!headers[c]) continue;
-      var v = row[c];
-      obj[headers[c]] = (v instanceof Date) ? v.toISOString() : v;
+      if (headers[c]) obj[headers[c]] = row[c];
     }
     rows.push(obj);
   }
   return rows;
 }
 
-// Creates or updates one file in the repo via the
-// GitHub Contents API.
-function pushFileToGitHub(path, content, message) {
-  var url = 'https://api.github.com/repos/' + GITHUB_USERNAME + '/' +
-            REPO_NAME + '/contents/' + path;
+/** Creates or updates one JSON file in the repo via the GitHub Contents API. */
+function pushToGitHub(path, data) {
+  var json = JSON.stringify(data, null, 2);
+  var apiUrl = &#x27;https://api.github.com/repos/&#x27; + GITHUB_USERNAME + &#x27;/&#x27; + REPO_NAME + &#x27;/contents/&#x27; + path;
   var headers = {
-    'Authorization': 'Bearer ' + GITHUB_TOKEN,
-    'Accept': 'application/vnd.github+json'
+    &#x27;Authorization&#x27;: &#x27;token &#x27; + GITHUB_TOKEN,
+    &#x27;Accept&#x27;: &#x27;application/vnd.github+json&#x27;,
+    &#x27;Content-Type&#x27;: &#x27;application/json&#x27;
   };
-
-  // If the file already exists, we must send its current SHA.
+  // 1. Check if the file already exists (needed to get its SHA for updates).
   var sha = null;
-  var getRes = UrlFetchApp.fetch(url + '?ref=' + BRANCH, {
-    method: 'get',
-    headers: headers,
-    muteHttpExceptions: true
-  });
-  if (getRes.getResponseCode() === 200) {
-    sha = JSON.parse(getRes.getContentText()).sha;
+  var getResp = UrlFetchApp.fetch(apiUrl + &#x27;?ref=&#x27; + BRANCH, { method: &#x27;get&#x27;, headers: headers, muteHttpExceptions: true });
+  if (getResp.getResponseCode() === 200) {
+    sha = JSON.parse(getResp.getContentText()).sha;
+  } else if (getResp.getResponseCode() !== 404) {
+    throw new Error(&#x27;GitHub read failed for &#x27; + path + &#x27; (HTTP &#x27; + getResp.getResponseCode() + &#x27;): &#x27; + getResp.getContentText());
   }
-
+  // 2. Create or update the file.
   var payload = {
-    message: message,
-    content: Utilities.base64Encode(content, Utilities.Charset.UTF_8),
+    message: &#x27;Sync &#x27; + path + &#x27; from Google Sheets (&#x27; + new Date().toISOString() + &#x27;)&#x27;,
+    content: Utilities.base64Encode(json, Utilities.Charset.UTF_8),
     branch: BRANCH
   };
   if (sha) payload.sha = sha;
-
-  var res = UrlFetchApp.fetch(url, {
-    method: 'put',
-    headers: headers,
-    contentType: 'application/json',
-    payload: JSON.stringify(payload),
-    muteHttpExceptions: true
-  });
-  if (res.getResponseCode() !== 200 &amp;&amp; res.getResponseCode() !== 201) {
-    throw new Error('GitHub error for ' + path + ' (' +
-      res.getResponseCode() + '): ' + res.getContentText());
-  }
-}
-
-// Menu action: publish both tabs, then show a success popup.
-function syncToGitHub() {
-  var ui = SpreadsheetApp.getUi();
-  try {
-    var marks = sheetToJson('Marks');
-    var materials = sheetToJson('Materials');
-    pushFileToGitHub('marks.json',
-      JSON.stringify(marks, null, 2),
-      'Publish marks (' + marks.length + ' rows)');
-    pushFileToGitHub('materials.json',
-      JSON.stringify(materials, null, 2),
-      'Publish materials (' + materials.length + ' rows)');
-    ui.alert('✅ Published!',
-      'marks.json (' + marks.length + ' rows) and materials.json (' +
-      materials.length + ' rows) are now live on GitHub.\n\n' +
-      'GitHub Pages may take a minute to refresh.',
-      ui.ButtonSet.OK);
-  } catch (err) {
-    ui.alert('❌ Sync failed', String(err), ui.ButtonSet.OK);
+  var putResp = UrlFetchApp.fetch(apiUrl, { method: &#x27;put&#x27;, headers: headers, payload: JSON.stringify(payload), muteHttpExceptions: true });
+  if (putResp.getResponseCode() !== 200 &amp;&amp; putResp.getResponseCode() !== 201) {
+    throw new Error(&#x27;GitHub write failed for &#x27; + path + &#x27; (HTTP &#x27; + putResp.getResponseCode() + &#x27;): &#x27; + putResp.getContentText());
   }
 }</code></pre>
         </div>

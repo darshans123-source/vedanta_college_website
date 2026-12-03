@@ -1,0 +1,62 @@
+[
+  {
+    "ID": "1",
+    "Course": "PU Science",
+    "Category": "PU",
+    "DepartmentId": "1",
+    "Department": "Science (PU)",
+    "Semesters": "4",
+    "Subjects": "0",
+    "Description": ""
+  },
+  {
+    "ID": "2",
+    "Course": "PU Commerce",
+    "Category": "PU",
+    "DepartmentId": "2",
+    "Department": "Commerce",
+    "Semesters": "4",
+    "Subjects": "0",
+    "Description": ""
+  },
+  {
+    "ID": "3",
+    "Course": "BCA",
+    "Category": "Degree",
+    "DepartmentId": "3",
+    "Department": "Computer Applications",
+    "Semesters": "6",
+    "Subjects": "0",
+    "Description": ""
+  },
+  {
+    "ID": "4",
+    "Course": "B.Com",
+    "Category": "Degree",
+    "DepartmentId": "2",
+    "Department": "Commerce",
+    "Semesters": "6",
+    "Subjects": "0",
+    "Description": ""
+  },
+  {
+    "ID": "5",
+    "Course": "BBA",
+    "Category": "Degree",
+    "DepartmentId": "4",
+    "Department": "Business Administration",
+    "Semesters": "6",
+    "Subjects": "0",
+    "Description": ""
+  },
+  {
+    "ID": "6",
+    "Course": "BA",
+    "Category": "Degree",
+    "DepartmentId": "5",
+    "Department": "Arts & Humanities",
+    "Semesters": "6",
+    "Subjects": "0",
+    "Description": ""
+  }
+]

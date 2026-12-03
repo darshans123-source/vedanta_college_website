@@ -1,0 +1,32 @@
+[
+  {
+    "ID": "1",
+    "Department": "Science (PU)",
+    "Description": "Pre-University Science stream.",
+    "Courses": "PU Science"
+  },
+  {
+    "ID": "2",
+    "Department": "Commerce",
+    "Description": "Pre-University and degree Commerce programmes.",
+    "Courses": "PU Commerce, B.Com"
+  },
+  {
+    "ID": "3",
+    "Department": "Computer Applications",
+    "Description": "Bachelor of Computer Applications (BCA) programme.",
+    "Courses": "BCA"
+  },
+  {
+    "ID": "4",
+    "Department": "Business Administration",
+    "Description": "Bachelor of Business Administration (BBA) programme.",
+    "Courses": "BBA"
+  },
+  {
+    "ID": "5",
+    "Department": "Arts & Humanities",
+    "Description": "Bachelor of Arts (BA) programme.",
+    "Courses": "BA"
+  }
+]

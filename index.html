@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Student Portal — Marks &amp; Study Materials</title>
+    <style>
+      :root {
+        --navy: #0a2547;
+        --navy-deep: #071c38;
+        --navy-mid: #123a6b;
+        --gold: #c9a227;
+        --gold-bright: #e3b93c;
+        --gold-dark: #8a6d14;
+        --gold-soft: #f7ecd0;
+        --bg: #e9eff8;
+        --glass: rgba(255, 255, 255, 0.72);
+        --glass-strong: rgba(255, 255, 255, 0.88);
+        --glass-edge: rgba(255, 255, 255, 0.65);
+        --surface-soft: rgba(18, 58, 107, 0.05);
+        --ink: #12263f;
+        --ink-soft: #44597a;
+        --ink-faint: #7186a3;
+        --line: rgba(18, 58, 107, 0.16);
+        --blue: #123a6b;
+        --blue-dark: #0a2547;
+        --blue-soft: #e4ecfa;
+        --teal: #8a6d14;
+        --teal-soft: #f6ecd2;
+        --amber: #8a6d14;
+        --amber-soft: #fdf3dd;
+        --red: #b3261e;
+        --red-soft: #fdecea;
+        --shadow: 0 2px 6px rgba(10, 37, 71, 0.07), 0 16px 38px rgba(10, 37, 71, 0.12);
+        --shadow-sm: 0 1px 3px rgba(10, 37, 71, 0.08), 0 8px 20px rgba(10, 37, 71, 0.08);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #060f1f;
+          --glass: rgba(18, 38, 70, 0.62);
+          --glass-strong: rgba(22, 45, 82, 0.78);
+          --glass-edge: rgba(255, 255, 255, 0.14);
+          --surface-soft: rgba(255, 255, 255, 0.05);
+          --ink: #e9eff9;
+          --ink-soft: #aebbd2;
+          --ink-faint: #8296b3;
+          --line: rgba(255, 255, 255, 0.14);
+          --blue: #c9a227;
+          --blue-dark: #e3b93c;
+          --blue-soft: #1d3358;
+          --teal: #e5c65c;
+          --teal-soft: #3d3014;
+          --amber: #e5b95c;
+          --amber-soft: #3d3014;
+          --red: #f0928a;
+          --red-soft: #40201e;
+          --shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 16px 38px rgba(0, 0, 0, 0.4);
+          --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background:
+          radial-gradient(1100px 560px at 88% -8%, rgba(201, 162, 39, 0.20), rgba(201, 162, 39, 0) 60%),
+          radial-gradient(1000px 720px at -12% 18%, rgba(18, 58, 107, 0.22), rgba(18, 58, 107, 0) 58%),
+          radial-gradient(900px 640px at 108% 78%, rgba(18, 58, 107, 0.14), rgba(18, 58, 107, 0) 60%),
+          linear-gradient(165deg, #f6f8fc 0%, var(--bg) 52%, #eef0e4 100%);
+        background-attachment: fixed;
+        color: var(--ink);
+        line-height: 1.55;
+        min-height: 100vh;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background:
+            radial-gradient(1100px 560px at 88% -8%, rgba(201, 162, 39, 0.14), rgba(201, 162, 39, 0) 60%),
+            radial-gradient(1000px 720px at -12% 18%, rgba(38, 84, 148, 0.35), rgba(38, 84, 148, 0) 58%),
+            linear-gradient(165deg, #0a1c36 0%, var(--bg) 55%, #081426 100%);
+          background-attachment: fixed;
+        }
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 28px 18px 48px; }
+
+      /* ---------- Header ---------- */
+      .page-head {
+        margin-bottom: 22px;
+        background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 55%, var(--navy-mid) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-bottom: 3px solid var(--gold);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 26px 26px 24px;
+      }
+      .page-head h1 {
+        margin: 0 0 6px;
+        font-size: clamp(1.65rem, 5vw, 2.3rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        color: #ffffff;
+      }
+      .page-head p { margin: 0; color: rgba(255, 255, 255, 0.82); font-size: 1rem; max-width: 56ch; }
+
+      /* ---------- Tabs ---------- */
+      .tabs {
+        display: flex;
+        gap: 6px;
+        background: var(--glass);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+        backdrop-filter: blur(14px) saturate(1.4);
+        border: 1px solid var(--glass-edge);
+        border-radius: 999px;
+        padding: 5px;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 20px;
+      }
+      .tab-btn {
+        flex: 1 1 0;
+        min-height: 46px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-soft);
+        font: inherit;
+        font-weight: 700;
+        font-size: 0.98rem;
+        cursor: pointer;
+        padding: 10px 12px;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .tab-btn:hover { color: var(--ink); }
+      .tab-btn[aria-selected="true"] {
+        background: linear-gradient(135deg, var(--navy-deep), var(--navy-mid));
+        color: #ffffff;
+        box-shadow: inset 0 0 0 1px rgba(201, 162, 39, 0.55), 0 4px 12px rgba(10, 37, 71, 0.25);
+      }
+      .tab-btn:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px;
+      }
+
+      /* ---------- Cards & states ---------- */
+      .card {
+        background: var(--glass);
+        -webkit-backdrop-filter: blur(16px) saturate(1.4);
+        backdrop-filter: blur(16px) saturate(1.4);
+        border: 1px solid var(--glass-edge);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 22px;
+      }
+      .card h2 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 750; letter-spacing: -0.01em; color: var(--navy); }
+      @media (prefers-color-scheme: dark) {
+        .card h2 { color: var(--gold-bright); }
+      }
+      .card .lede { margin: 0 0 18px; color: var(--ink-soft); font-size: 0.95rem; }
+      .state {
+        border-radius: 12px;
+        padding: 16px 18px;
+        font-size: 0.96rem;
+        margin-top: 16px;
+      }
+      .state[hidden] { display: none; }
+      .state-loading { background: var(--surface-soft); color: var(--ink-soft); border: 1px dashed var(--line); }
+      .state-info { background: var(--blue-soft); color: var(--ink); }
+      .state-warn { background: var(--amber-soft); color: var(--ink); border: 1px solid rgba(201, 162, 39, 0.45); }
+      .state-error { background: var(--red-soft); color: var(--ink); }
+      .state p { margin: 0; }
+      .spinner {
+        display: inline-block;
+        width: 14px; height: 14px;
+        border: 2px solid var(--line);
+        border-top-color: var(--gold);
+        border-radius: 50%;
+        vertical-align: -2px;
+        margin-right: 8px;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner { animation: none; }
+        * { transition: none !important; }
+      }
+
+      /* ---------- Marks search ---------- */
+      .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .search-row input {
+        flex: 1 1 220px;
+        min-height: 48px;
+        font: inherit;
+        font-size: 1rem;
+        padding: 10px 14px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: var(--glass-strong);
+        color: var(--ink);
+      }
+      .search-row input::placeholder { color: var(--ink-faint); }
+      .btn {
+        min-height: 48px;
+        border: 1px solid rgba(18, 58, 107, 0.28);
+        border-radius: 12px;
+        background: linear-gradient(180deg, #ffffff, #edf1f9);
+        color: var(--navy);
+        font: inherit;
+        font-weight: 700;
+        font-size: 1rem;
+        padding: 10px 26px;
+        cursor: pointer;
+        box-shadow: var(--shadow-sm);
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .btn:hover { background: linear-gradient(180deg, #fffaf0, var(--gold-soft)); border-color: rgba(201, 162, 39, 0.6); }
+      .btn:active { transform: translateY(1px); }
+
+      .results { margin-top: 20px; display: grid; gap: 16px; }
+      .results[hidden] { display: none; }
+      .student-name {
+        margin: 0 0 2px;
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: var(--navy);
+      }
+      @media (prefers-color-scheme: dark) {
+        .student-name { color: var(--gold-bright); }
+      }
+      .result-block {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--glass-strong);
+      }
+      .result-block + .result-block { margin-top: 14px; }
+      .kv { display: grid; }
+      .kv-row {
+        display: grid;
+        grid-template-columns: minmax(110px, 38%) 1fr;
+        gap: 12px;
+        padding: 10px 16px;
+      }
+      .kv-row:nth-child(odd) { background: var(--surface-soft); }
+      .kv-row dt { color: var(--ink-soft); font-size: 0.88rem; font-weight: 600; overflow-wrap: anywhere; }
+      .kv-row dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+      .match-count { color: var(--ink-soft); font-size: 0.9rem; margin: 0 0 12px; }
+
+      /* ---------- Materials ---------- */
+      .filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+      .filter-row label { font-weight: 650; font-size: 0.95rem; color: var(--ink-soft); }
+      .filter-row select {
+        min-height: 44px;
+        font: inherit;
+        font-size: 0.98rem;
+        padding: 8px 12px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: var(--glass-strong);
+        color: var(--ink);
+        max-width: 100%;
+      }
+      .mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+      .mat-card {
+        border: 1px solid var(--glass-edge);
+        border-radius: 14px;
+        padding: 18px;
+        background: var(--glass-strong);
+        -webkit-backdrop-filter: blur(12px) saturate(1.3);
+        backdrop-filter: blur(12px) saturate(1.3);
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .mat-card h3 { margin: 0; font-size: 1.05rem; font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; color: var(--navy); }
+      @media (prefers-color-scheme: dark) {
+        .mat-card h3 { color: var(--ink); }
+      }
+      .mat-subject { margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+      .badge {
+        display: inline-block;
+        align-self: flex-start;
+        background: var(--teal-soft);
+        color: var(--teal);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(201, 162, 39, 0.4);
+      }
+      .mat-link {
+        margin-top: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 9px 16px;
+        border-radius: 10px;
+        border: 1px solid rgba(18, 58, 107, 0.28);
+        background: linear-gradient(180deg, #ffffff, #edf1f9);
+        color: var(--navy);
+        font-weight: 700;
+        font-size: 0.95rem;
+        text-decoration: none;
+        box-shadow: var(--shadow-sm);
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .mat-link:hover { background: linear-gradient(180deg, #fffaf0, var(--gold-soft)); border-color: rgba(201, 162, 39, 0.6); }
+
+      /* ---------- Setup ---------- */
+      .setup { margin-top: 22px; }
+      .setup summary {
+        cursor: pointer;
+        font-weight: 750;
+        font-size: 1.05rem;
+        padding: 4px 0;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        color: var(--navy);
+      }
+      @media (prefers-color-scheme: dark) {
+        .setup summary { color: var(--gold-bright); }
+      }
+      .setup h3 { margin: 20px 0 8px; font-size: 1rem; color: var(--navy); }
+      @media (prefers-color-scheme: dark) {
+        .setup h3 { color: var(--ink); }
+      }
+      .setup p, .setup li { color: var(--ink-soft); font-size: 0.94rem; }
+      .setup ol { padding-left: 22px; margin: 8px 0; }
+      .setup li { margin-bottom: 6px; }
+      .setup code.inline {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.86em;
+        background: var(--surface-soft);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 1px 6px;
+        overflow-wrap: anywhere;
+      }
+      .code-wrap { position: relative; margin-top: 10px; }
+      .code-wrap pre {
+        margin: 0;
+        background: #081a33;
+        color: #dbe7fa;
+        border: 1px solid rgba(201, 162, 39, 0.35);
+        border-radius: 12px;
+        padding: 18px;
+        overflow-x: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.8rem;
+        line-height: 1.6;
+        max-height: 480px;
+        overflow-y: auto;
+      }
+      .copy-btn {
+        position: absolute;
+        top: 10px; right: 10px;
+        min-height: 40px;
+        border: 1px solid rgba(255,255,255,0.25);
+        background: rgba(255,255,255,0.12);
+        color: #fff;
+        border-radius: 9px;
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 700;
+        padding: 7px 14px;
+        cursor: pointer;
+      }
+      .copy-btn:hover { background: rgba(255,255,255,0.22); }
+
+      footer {
+        margin-top: 30px;
+        text-align: center;
+        color: var(--ink-faint);
+        font-size: 0.88rem;
+      }
+      footer p { margin: 0; }
+
+      @media (max-width: 520px) {
+        .wrap { padding: 20px 12px 40px; }
+        .page-head { padding: 22px 18px 20px; border-radius: 16px; }
+        .card { padding: 18px 16px; }
+        .kv-row { grid-template-columns: 1fr; gap: 2px; padding: 10px 14px; }
+        .search-row .btn { flex: 1 1 100%; }
+        .mat-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="page-head">
+        <h1>Student Portal</h1>
+        <p>Check your marks by roll number, and browse study materials published by your teachers.</p>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Portal sections">
+        <button class="tab-btn" id="tab-marks" role="tab" aria-selected="true" aria-controls="panel-marks" type="button">Check Marks</button>
+        <button class="tab-btn" id="tab-materials" role="tab" aria-selected="false" aria-controls="panel-materials" type="button">Study Materials</button>
+      </nav>
+
+      <!-- ============ CHECK MARKS ============ -->
+      <section class="card" id="panel-marks" role="tabpanel" aria-labelledby="tab-marks">
+        <h2>Check Marks</h2>
+        <p class="lede">Enter your roll number exactly as it appears in the sheet.</p>
+        <form class="search-row" id="marks-form">
+          <input type="text" id="roll-input" placeholder="e.g. 101" autocomplete="off" autocapitalize="characters" aria-label="Roll Number" />
+          <button class="btn" type="submit">Search</button>
+        </form>
+
+        <div class="state state-loading" id="marks-loading"><p><span class="spinner" aria-hidden="true"></span>Loading marks data…</p></div>
+        <div class="state state-warn" id="marks-unpublished" hidden><p>Data not published yet — in Google Sheets use Publish Data → Sync to GitHub.</p></div>
+        <div class="state state-info" id="marks-empty" hidden><p>The marks sheet is published, but it has no records yet.</p></div>
+        <div class="state state-error" id="marks-nomatch" hidden><p>No record found for this roll number. Please check the number and try again.</p></div>
+
+        <div class="results" id="marks-results" hidden></div>
+      </section>
+
+      <!-- ============ STUDY MATERIALS ============ -->
+      <section class="card" id="panel-materials" role="tabpanel" aria-labelledby="tab-materials" hidden>
+        <h2>Study Materials</h2>
+        <p class="lede">Notes, papers and resources shared by your teachers.</p>
+        <div class="filter-row">
+          <label for="subject-filter">Subject</label>
+          <select id="subject-filter">
+            <option value="">All subjects</option>
+          </select>
+        </div>
+
+        <div class="state state-loading" id="mat-loading"><p><span class="spinner" aria-hidden="true"></span>Loading study materials…</p></div>
+        <div class="state state-warn" id="mat-unpublished" hidden><p>Data not published yet — in Google Sheets use Publish Data → Sync to GitHub.</p></div>
+        <div class="state state-info" id="mat-empty" hidden><p>No study materials have been published yet.</p></div>
+        <div class="state state-info" id="mat-nofilter" hidden><p>No materials for this subject yet.</p></div>
+
+        <div class="mat-grid" id="mat-grid"></div>
+      </section>
+
+      <!-- ============ SETUP (owner) ============ -->
+      <details class="card setup">
+        <summary>For the owner — setup &amp; the Google Apps Script (Code.gs)</summary>
+
+        <h3>How it works</h3>
+        <p>Teachers edit two tabs in one Google Sheet — <strong>Marks</strong> and <strong>Materials</strong> — then click <strong>Publish Data → Sync to GitHub</strong>. The script converts each tab to JSON and pushes <code class="inline">marks.json</code> and <code class="inline">materials.json</code> to a GitHub repository. GitHub Pages serves those files as static JSON, so this page can be opened by 1,000+ students at once with no server and no rate-limit crashes. Everything is free.</p>
+
+        <h3>Setup steps</h3>
+        <ol>
+          <li>Create a free GitHub account and a new <strong>public</strong> repository (e.g. <code class="inline">student-portal</code>). Add this <code class="inline">index.html</code> to it.</li>
+          <li>In the repository, go to <strong>Settings → Pages</strong> and enable GitHub Pages from the <code class="inline">main</code> branch. Your site appears at <code class="inline">https://darshans123-source.github.io/vedanta_college_website/</code>.</li>
+          <li>Create a GitHub Personal Access Token: <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>, with <strong>Contents: Read and write</strong> permission on that one repository. Keep it secret.</li>
+          <li>In this file, set <code class="inline">GITHUB_USERNAME</code> and <code class="inline">REPO_NAME</code> in the CONFIG block at the top of the script (bottom of this page's source) to your own values, then re-upload the file.</li>
+          <li>In Google Sheets, create tabs named exactly <strong>Marks</strong> and <strong>Materials</strong>, with headers in Row 1 (Marks needs a Roll Number column; Materials works best with Title, Subject, Type and Link columns).</li>
+          <li>In Sheets, open <strong>Extensions → Apps Script</strong>, paste the Code.gs below, and fill in <code class="inline">GITHUB_USERNAME</code>, <code class="inline">REPO_NAME</code> and <code class="inline">GITHUB_TOKEN</code>. Save, reload the Sheet, and use <strong>Publish Data → Sync to GitHub</strong> whenever the data changes.</li>
+        </ol>
+
+        <h3>Code.gs — paste into Extensions → Apps Script</h3>
+        <div class="code-wrap">
+          <button class="copy-btn" id="copy-code" type="button">Copy code</button>
+          <pre id="codegs"><code>// ============================================================
+//  CONFIG — edit these three values once, then save.
+// ============================================================
+var GITHUB_USERNAME = 'darshans123-source';   // <-- your GitHub username
+var REPO_NAME       = 'vedanta_college_website';       // <-- your repository name
+var GITHUB_TOKEN    = 'YOUR_GITHUB_TOKEN'; // <-- Personal Access Token
+                                           // (Contents: Read and write)
+var BRANCH = 'main';
+
+// Adds the "Publish Data" menu when the spreadsheet opens.
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Publish Data')
+    .addItem('Sync to GitHub', 'syncToGitHub')
+    .addToUi();
+}
+
+// Reads a tab and returns an array of objects,
+// using Row 1 headers as the keys.
+function sheetToJson(sheetName) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+  if (!sheet) throw new Error('Tab not found: ' + sheetName);
+  var values = sheet.getDataRange().getValues();
+  if (values.length &lt; 2) return [];
+  var headers = values[0].map(function (h) { return String(h).trim(); });
+  var rows = [];
+  for (var r = 1; r &lt; values.length; r++) {
+    var row = values[r];
+    // Skip completely blank rows.
+    if (row.join('').trim() === '') continue;
+    var obj = {};
+    for (var c = 0; c &lt; headers.length; c++) {
+      if (!headers[c]) continue;
+      var v = row[c];
+      obj[headers[c]] = (v instanceof Date) ? v.toISOString() : v;
+    }
+    rows.push(obj);
+  }
+  return rows;
+}
+
+// Creates or updates one file in the repo via the
+// GitHub Contents API.
+function pushFileToGitHub(path, content, message) {
+  var url = 'https://api.github.com/repos/' + GITHUB_USERNAME + '/' +
+            REPO_NAME + '/contents/' + path;
+  var headers = {
+    'Authorization': 'Bearer ' + GITHUB_TOKEN,
+    'Accept': 'application/vnd.github+json'
+  };
+
+  // If the file already exists, we must send its current SHA.
+  var sha = null;
+  var getRes = UrlFetchApp.fetch(url + '?ref=' + BRANCH, {
+    method: 'get',
+    headers: headers,
+    muteHttpExceptions: true
+  });
+  if (getRes.getResponseCode() === 200) {
+    sha = JSON.parse(getRes.getContentText()).sha;
+  }
+
+  var payload = {
+    message: message,
+    content: Utilities.base64Encode(content, Utilities.Charset.UTF_8),
+    branch: BRANCH
+  };
+  if (sha) payload.sha = sha;
+
+  var res = UrlFetchApp.fetch(url, {
+    method: 'put',
+    headers: headers,
+    contentType: 'application/json',
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200 &amp;&amp; res.getResponseCode() !== 201) {
+    throw new Error('GitHub error for ' + path + ' (' +
+      res.getResponseCode() + '): ' + res.getContentText());
+  }
+}
+
+// Menu action: publish both tabs, then show a success popup.
+function syncToGitHub() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var marks = sheetToJson('Marks');
+    var materials = sheetToJson('Materials');
+    pushFileToGitHub('marks.json',
+      JSON.stringify(marks, null, 2),
+      'Publish marks (' + marks.length + ' rows)');
+    pushFileToGitHub('materials.json',
+      JSON.stringify(materials, null, 2),
+      'Publish materials (' + materials.length + ' rows)');
+    ui.alert('✅ Published!',
+      'marks.json (' + marks.length + ' rows) and materials.json (' +
+      materials.length + ' rows) are now live on GitHub.\n\n' +
+      'GitHub Pages may take a minute to refresh.',
+      ui.ButtonSet.OK);
+  } catch (err) {
+    ui.alert('❌ Sync failed', String(err), ui.ButtonSet.OK);
+  }
+}</code></pre>
+        </div>
+      </details>
+
+      <footer>
+        <p>Data is published from Google Sheets. Re-sync after every update.</p>
+      </footer>
+    </div>
+
+    <script>
+      // ==========================================================
+      //  CONFIG — edit these two values once, then re-upload.
+      // ==========================================================
+      const CONFIG = { GITHUB_USERNAME: 'darshans123-source', REPO_NAME: 'vedanta_college_website' };
+
+      const BASE_URL = 'https://' + CONFIG.GITHUB_USERNAME + '.github.io/' + CONFIG.REPO_NAME + '/';
+
+      // ---------- small helpers ----------
+      function esc(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+      // Find the first key whose lowercase name contains any of `needles`.
+      function findKey(row, needles) {
+        if (!row) return null;
+        var keys = Object.keys(row);
+        for (var i = 0; i < keys.length; i++) {
+          var lower = keys[i].toLowerCase();
+          for (var j = 0; j < needles.length; j++) {
+            if (lower.indexOf(needles[j]) !== -1) return keys[i];
+          }
+        }
+        return null;
+      }
+      function firstKey(row) {
+        var keys = row ? Object.keys(row) : [];
+        return keys.length ? keys[0] : null;
+      }
+      function show(el, visible) { el.hidden = !visible; }
+
+      // ---------- tabs ----------
+      var tabMarks = document.getElementById('tab-marks');
+      var tabMaterials = document.getElementById('tab-materials');
+      var panelMarks = document.getElementById('panel-marks');
+      var panelMaterials = document.getElementById('panel-materials');
+      function selectTab(which) {
+        var marksActive = which === 'marks';
+        tabMarks.setAttribute('aria-selected', marksActive ? 'true' : 'false');
+        tabMaterials.setAttribute('aria-selected', marksActive ? 'false' : 'true');
+        panelMarks.hidden = !marksActive;
+        panelMaterials.hidden = marksActive;
+      }
+      tabMarks.addEventListener('click', function () { selectTab('marks'); });
+      tabMaterials.addEventListener('click', function () { selectTab('materials'); });
+
+      // ---------- data loading ----------
+      var marksData = null;      // null = not loaded / failed
+      var materialsData = null;
+
+      var marksLoading = document.getElementById('marks-loading');
+      var marksUnpublished = document.getElementById('marks-unpublished');
+      var marksEmpty = document.getElementById('marks-empty');
+      var marksNoMatch = document.getElementById('marks-nomatch');
+      var marksResults = document.getElementById('marks-results');
+
+      var matLoading = document.getElementById('mat-loading');
+      var matUnpublished = document.getElementById('mat-unpublished');
+      var matEmpty = document.getElementById('mat-empty');
+      var matNoFilter = document.getElementById('mat-nofilter');
+      var matGrid = document.getElementById('mat-grid');
+      var subjectFilter = document.getElementById('subject-filter');
+
+      function fetchJson(file) {
+        return fetch(BASE_URL + file, { cache: 'no-store' }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        }).then(function (data) {
+          if (!Array.isArray(data)) throw new Error('Not an array');
+          return data;
+        });
+      }
+
+      fetchJson('marks.json').then(function (rows) {
+        marksData = rows;
+        show(marksLoading, false);
+        if (rows.length === 0) show(marksEmpty, true);
+      }).catch(function () {
+        show(marksLoading, false);
+        show(marksUnpublished, true);
+      });
+
+      fetchJson('materials.json').then(function (rows) {
+        materialsData = rows;
+        show(matLoading, false);
+        if (rows.length === 0) { show(matEmpty, true); return; }
+        buildSubjectFilter(rows);
+        renderMaterials();
+      }).catch(function () {
+        show(matLoading, false);
+        show(matUnpublished, true);
+      });
+
+      // ---------- Check Marks ----------
+      document.getElementById('marks-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        searchMarks();
+      });
+
+      function searchMarks() {
+        show(marksNoMatch, false);
+        show(marksResults, false);
+        marksResults.innerHTML = '';
+        if (!marksData || marksData.length === 0) return;
+
+        var query = document.getElementById('roll-input').value.trim().toLowerCase();
+        if (!query) { show(marksNoMatch, true); return; }
+
+        var sample = marksData[0];
+        var rollKey = findKey(sample, ['roll']) || firstKey(sample);
+        var nameKey = findKey(sample, ['name']);
+
+        var matches = marksData.filter(function (row) {
+          var cell = row[rollKey];
+          return String(cell == null ? '' : cell).trim().toLowerCase() === query;
+        });
+
+        if (matches.length === 0) { show(marksNoMatch, true); return; }
+
+        var html = '';
+        var studentName = nameKey ? String(matches[0][nameKey] == null ? '' : matches[0][nameKey]).trim() : '';
+        if (studentName) html += '<p class="student-name">' + esc(studentName) + '</p>';
+        html += '<p class="match-count">' + matches.length + (matches.length === 1 ? ' record found' : ' records found') + ' for roll number ' + esc(document.getElementById('roll-input').value.trim()) + '.</p>';
+
+        matches.forEach(function (row) {
+          html += '<div class="result-block"><dl class="kv">';
+          Object.keys(row).forEach(function (key) {
+            var val = row[key];
+            html += '<div class="kv-row"><dt>' + esc(key) + '</dt><dd>' + esc(val === '' || val == null ? '—' : val) + '</dd></div>';
+          });
+          html += '</dl></div>';
+        });
+
+        marksResults.innerHTML = html;
+        show(marksResults, true);
+      }
+
+      // ---------- Study Materials ----------
+      function buildSubjectFilter(rows) {
+        var subjectKey = findKey(rows[0], ['subject']);
+        if (!subjectKey) return;
+        var seen = {};
+        rows.forEach(function (row) {
+          var s = String(row[subjectKey] == null ? '' : row[subjectKey]).trim();
+          if (s) seen[s] = true;
+        });
+        Object.keys(seen).sort().forEach(function (s) {
+          var opt = document.createElement('option');
+          opt.value = s;
+          opt.textContent = s;
+          subjectFilter.appendChild(opt);
+        });
+      }
+
+      subjectFilter.addEventListener('change', renderMaterials);
+
+      function renderMaterials() {
+        if (!materialsData) return;
+        var rows = materialsData;
+        var sample = rows[0];
+        var titleKey = findKey(sample, ['title', 'name']) || firstKey(sample);
+        var subjectKey = findKey(sample, ['subject']);
+        var typeKey = findKey(sample, ['type']);
+        var linkKey = findKey(sample, ['link', 'url']);
+        var chosen = subjectFilter.value;
+
+        var filtered = rows.filter(function (row) {
+          if (!chosen) return true;
+          if (!subjectKey) return false;
+          return String(row[subjectKey] == null ? '' : row[subjectKey]).trim() === chosen;
+        });
+
+        show(matNoFilter, filtered.length === 0 && rows.length > 0);
+
+        matGrid.innerHTML = filtered.map(function (row) {
+          var title = titleKey ? String(row[titleKey] == null ? '' : row[titleKey]).trim() : '';
+          var subject = subjectKey ? String(row[subjectKey] == null ? '' : row[subjectKey]).trim() : '';
+          var type = typeKey ? String(row[typeKey] == null ? '' : row[typeKey]).trim() : '';
+          var link = linkKey ? String(row[linkKey] == null ? '' : row[linkKey]).trim() : '';
+          var html = '<article class="mat-card">';
+          html += '<h3>' + esc(title || 'Untitled') + '</h3>';
+          if (subject) html += '<p class="mat-subject">' + esc(subject) + '</p>';
+          if (type) html += '<span class="badge">' + esc(type) + '</span>';
+          if (link) html += '<a class="mat-link" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Open / Download</a>';
+          html += '</article>';
+          return html;
+        }).join('');
+      }
+
+      // ---------- Copy Code.gs ----------
+      document.getElementById('copy-code').addEventListener('click', function () {
+        var btn = this;
+        var text = document.getElementById('codegs').innerText;
+        function done() {
+          btn.textContent = 'Copied ✓';
+          setTimeout(function () { btn.textContent = 'Copy code'; }, 2000);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Select & copy manually'; }
+          document.body.removeChild(ta);
+        }
+      });
+    </script>
+  </body>
+</html>

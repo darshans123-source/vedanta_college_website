@@ -296,9 +296,9 @@ function PeopleManager({ token, data }: { token: string; data: AdminData }) {
             type="button"
             aria-pressed={role === r}
             onClick={() => setRole(r)}
-            className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium capitalize ${
+            className={`min-h-12 rounded-full px-4 py-2 text-sm font-medium capitalize ${
               role === r
-                ? "bg-[#0a1f44] text-white"
+                ? "bg-[var(--gold)] font-semibold text-[#0a1f44] shadow-sm"
                 : "glass-surface text-[var(--text)]"
             }`}
           >
@@ -947,7 +947,7 @@ function AllMaterials({ token, data }: { token: string; data: AdminData }) {
                     setBusyId(null);
                   }
                 }}
-                className="inline-flex min-h-10 items-center rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--gold)] disabled:opacity-50"
+                className="inline-flex min-h-12 items-center rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--gold)] disabled:opacity-50"
               >
                 Open
               </button>
@@ -1213,7 +1213,7 @@ function EventForm({
           <input aria-label="Event photograph" type="file" accept="image/*" className={inputCls} onChange={(e) => setImage(e.target.files?.[0] ?? null)} />
         </Field>
         {existing?.imageUrl && !removeImage ? (
-          <button type="button" onClick={() => setRemoveImage(true)} className="min-h-9 text-sm font-medium text-[var(--danger)]">
+          <button type="button" onClick={() => setRemoveImage(true)} className="min-h-11 text-sm font-medium text-[var(--danger)]">
             Remove current photograph
           </button>
         ) : null}
@@ -1393,7 +1393,7 @@ function EnquiriesManager({ token, data }: { token: string; data: AdminData }) {
                 type="button"
                 disabled={toggle.isPending}
                 onClick={() => toggle.mutate({ id: e.id, handled: !e.handled })}
-                className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium hover:border-[var(--gold)] disabled:opacity-50"
+                className="mt-2 inline-flex min-h-12 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium hover:border-[var(--gold)] disabled:opacity-50"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 {e.handled ? "Mark as pending" : "Mark as handled"}
@@ -1506,7 +1506,7 @@ function SettingsManager({ token, data }: { token: string; data: AdminData }) {
           <input {...FIELDS.saveDriveLink.driveLink} aria-label="Drive folder link" className={inputCls} value={driveLink} onChange={(e) => setDriveLink(e.target.value)} placeholder="https://drive.google.com/…" inputMode="url" />
         </Field>
         {driveLink.trim() ? (
-          <a href={driveLink.trim()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-4">
+          <a href={driveLink.trim()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-4">
             Test the link <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         ) : null}

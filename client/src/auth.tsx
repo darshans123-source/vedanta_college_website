@@ -2,7 +2,7 @@
 // Alumni have no account or portal — alumni is an About Alumni section
 // on the public website, and alumni records are managed by the admin.
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Briefcase, GraduationCap, ShieldCheck } from "lucide-react";
 import { api } from "./api";
@@ -40,14 +40,14 @@ export function AuthScreen({
   const [resetOpen, setResetOpen] = useState(false);
   const showSetup = mode === "login" && adminSetupRequired && !setupSkipped;
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0a1f44] px-4 py-10">
-      <div aria-hidden="true" className="pointer-events-none absolute -top-32 right-[-10%] h-96 w-96 rounded-full bg-[var(--gold)]/15 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute bottom-[-20%] left-[-8%] h-96 w-96 rounded-full bg-[#2c4f8f]/50 blur-3xl" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg)] px-4 py-10">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-32 right-[-10%] h-96 w-96 rounded-full bg-[var(--gold)]/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-[-20%] left-[-8%] h-96 w-96 rounded-full bg-[#0a1f44]/10 blur-3xl" />
       <div className="relative w-full max-w-md">
         <button
           type="button"
           onClick={onBack}
-          className="mb-4 inline-flex min-h-10 items-center gap-2 text-sm text-white/75 hover:text-white"
+          className="mb-4 inline-flex min-h-12 items-center gap-2 rounded-lg px-2 text-sm font-medium text-[var(--dim)] transition hover:text-[var(--text)]"
         >
           ← Back to the college website
         </button>
@@ -75,7 +75,7 @@ export function AuthScreen({
               <button
                 type="button"
                 onClick={() => setSetupSkipped(true)}
-                className="mt-4 min-h-10 w-full text-sm font-medium text-[var(--dim)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
+                className="mt-4 min-h-12 w-full text-sm font-medium text-[var(--dim)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
               >
                 Administrator already set up — sign in instead
               </button>
@@ -92,7 +92,7 @@ export function AuthScreen({
                     <button
                       type="button"
                       onClick={() => setResetOpen(true)}
-                      className="min-h-10 w-full text-sm font-medium text-[var(--dim)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
+                      className="min-h-12 w-full text-sm font-medium text-[var(--dim)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
                     >
                       College owner — reset the admin login with a one-time code
                     </button>
@@ -110,7 +110,7 @@ export function AuthScreen({
                 <button
                   type="button"
                   onClick={() => onSwitch("register")}
-                  className="min-h-8 font-semibold text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
+                  className="min-h-11 font-semibold text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
                 >
                   Register as a student
                 </button>
@@ -121,7 +121,7 @@ export function AuthScreen({
                 <button
                   type="button"
                   onClick={() => onSwitch("login")}
-                  className="min-h-8 font-semibold text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
+                  className="min-h-11 font-semibold text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
                 >
                   Sign in
                 </button>
@@ -274,6 +274,24 @@ function RegisterForm({
   const [courseId, setCourseId] = useState<string>("");
   const [semester, setSemester] = useState<string>("1");
   const [error, setError] = useState<string | null>(null);
+  // The period options follow the selected course: PU courses run in years
+  // (Year 1–2); degree courses run in semesters (as many as the course has).
+  const selectedCourse = courses.find((c) => String(c.id) === courseId);
+  const periodLabel = selectedCourse?.category === "PU" ? "Current year" : "Current semester";
+  const periodOptions: { value: number; label: string }[] = !selectedCourse
+    ? []
+    : selectedCourse.category === "PU"
+      ? [1, 2].map((n) => ({ value: n, label: `Year ${n}` }))
+      : Array.from({ length: selectedCourse.semesters }, (_, i) => ({
+          value: i + 1,
+          label: `Semester ${i + 1}`,
+        }));
+  // Keep the chosen period inside the newly selected course's range.
+  useEffect(() => {
+    if (!selectedCourse) return;
+    const max = selectedCourse.category === "PU" ? 2 : selectedCourse.semesters;
+    if (Number(semester) > max) setSemester("1");
+  }, [selectedCourse, semester]);
   const register = useMutation({
     mutationFn: async () =>
       await api.register({
@@ -329,13 +347,17 @@ function RegisterForm({
             ))}
           </select>
         </Field>
-        <Field label="Current semester">
-          <select aria-label="Current semester" className={inputCls} value={semester} onChange={(e) => setSemester(e.target.value)}>
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                Semester {n}
-              </option>
-            ))}
+        <Field label={periodLabel}>
+          <select aria-label={periodLabel} className={inputCls} value={semester} onChange={(e) => setSemester(e.target.value)} disabled={!selectedCourse}>
+            {!selectedCourse ? (
+              <option value="1">Select a course first</option>
+            ) : (
+              periodOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))
+            )}
           </select>
         </Field>
       </div>
@@ -445,7 +467,7 @@ function ResetAdminForm({
       <button
         type="button"
         onClick={onCancel}
-        className="min-h-10 w-full text-sm font-medium text-[var(--dim)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
+        className="min-h-12 w-full text-sm font-medium text-[var(--dim)] underline decoration-[var(--gold)] decoration-2 underline-offset-4"
       >
         Cancel — back to sign in
       </button>

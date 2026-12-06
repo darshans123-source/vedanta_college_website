@@ -4,7 +4,7 @@
 // E-Learning and Contact. Navigation is client-side page state; every
 // page has active highlighting in the top nav and a clear way back Home.
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -38,8 +38,8 @@ import {
   EmptyState,
   Field,
   FormError,
-  GoldBtn,
   KIND_LABEL,
+  Modal,
   PrimaryBtn,
   SectionHead,
   downloadMaterial,
@@ -47,6 +47,7 @@ import {
   fmtEventDate,
   inputCls,
   todayStr,
+  type Course,
   type Material,
   type PublicSiteData,
   type User,
@@ -62,6 +63,7 @@ import classroomImg from "./assets/official-classroom-wide.jpg";
 import activitiesImg from "./assets/official-student-activities.jpg";
 import studyImg from "./assets/official-study-hours.jpg";
 import teachingImg from "./assets/official-teaching.jpg";
+import admissionsVideo from "./assets/admissions-celebration.mp4";
 
 import { actionFields } from "./fields";
 
@@ -100,6 +102,18 @@ const NAV: { id: PageId; label: string }[] = [
   { id: "elearning", label: "E-Learning" },
   { id: "contact", label: "Contact Us" },
 ];
+
+/* Duration label derived from the course's stored semester count:
+   PU runs in years (Year 1–2), degrees in semesters — both are shown. */
+function courseDuration(course: Course): string {
+  const years = course.semesters / 2;
+  const yearPart = Number.isInteger(years)
+    ? `${years} ${years === 1 ? "year" : "years"}`
+    : `${course.semesters} semesters`;
+  return course.category === "PU"
+    ? yearPart
+    : `${yearPart} · ${course.semesters} semesters`;
+}
 
 function coursePhoto(name: string): string {
   const n = name.toLowerCase();
@@ -217,6 +231,13 @@ export function PublicSite({
 }) {
   const [page, setPage] = useState<PageId>("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  // Programme filter shared by the Home preview and the Academic Programs
+  // page: "all", or the id of the single programme to show.
+  const [programFilter, setProgramFilter] = useState<number | "all">("all");
+  // Detail dialogs opened from the programme / department / faculty cards.
+  const [programDetail, setProgramDetail] = useState<Course | null>(null);
+  const [deptDetail, setDeptDetail] = useState<PublicSiteData["departments"][number] | null>(null);
+  const [facultyDetail, setFacultyDetail] = useState<PublicSiteData["faculty"][number] | null>(null);
   const { settings } = data;
 
   useEffect(() => {
@@ -233,6 +254,8 @@ export function PublicSite({
   const nss = data.activities.filter((a) => a.kind === "nss");
   const puCourses = data.courses.filter((c) => c.category === "PU");
   const degreeCourses = data.courses.filter((c) => c.category === "Degree");
+  const visiblePu = programFilter === "all" ? puCourses : puCourses.filter((c) => c.id === programFilter);
+  const visibleDegree = programFilter === "all" ? degreeCourses : degreeCourses.filter((c) => c.id === programFilter);
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
@@ -261,14 +284,14 @@ export function PublicSite({
                 <button
                   type="button"
                   onClick={onOpenDashboard}
-                  className="hidden min-h-10 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44] shadow-sm sm:inline-flex"
+                  className="hidden min-h-12 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44] shadow-sm sm:inline-flex"
                 >
                   My Dashboard
                 </button>
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="hidden min-h-10 items-center rounded-full border border-white/25 px-3 py-2 text-sm text-white/85 sm:inline-flex"
+                  className="hidden min-h-12 items-center rounded-full border border-white/25 px-3 py-2 text-sm text-white/85 sm:inline-flex"
                 >
                   Sign out
                 </button>
@@ -278,14 +301,14 @@ export function PublicSite({
                 <button
                   type="button"
                   onClick={onSignIn}
-                  className="inline-flex min-h-10 items-center rounded-full border border-white/30 px-4 py-2 text-sm font-medium text-white"
+                  className="inline-flex min-h-12 items-center rounded-full border border-white/30 px-4 py-2 text-sm font-medium text-white"
                 >
                   Sign in
                 </button>
                 <button
                   type="button"
                   onClick={onRegister}
-                  className="hidden min-h-10 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44] sm:inline-flex"
+                  className="hidden min-h-12 items-center rounded-full border border-[var(--gold)]/60 bg-white/90 px-4 py-2 text-sm font-semibold text-[#0a1f44] shadow-[0_8px_22px_rgba(10,31,68,0.12)] backdrop-blur-md transition hover:border-[var(--gold)] hover:bg-white active:bg-[var(--gold-soft)] sm:inline-flex"
                 >
                   Register
                 </button>
@@ -296,7 +319,7 @@ export function PublicSite({
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 text-white xl:hidden"
+              className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-full border border-white/25 text-white xl:hidden"
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -334,7 +357,7 @@ export function PublicSite({
                   type="button"
                   aria-current={page === n.id ? "page" : undefined}
                   onClick={() => go(n.id)}
-                  className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-[15px] ${
+                  className={`flex min-h-12 items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-[15px] ${
                     page === n.id
                       ? "bg-[var(--gold)] font-semibold text-[#0a1f44]"
                       : "text-white/90 hover:bg-white/10"
@@ -383,6 +406,9 @@ export function PublicSite({
             go={go}
             onRegister={onRegister}
             onOpenDashboard={onOpenDashboard}
+            programFilter={programFilter}
+            onFilterProgram={setProgramFilter}
+            onOpenProgram={setProgramDetail}
           />
         ) : null}
 
@@ -407,13 +433,13 @@ export function PublicSite({
                 <div className="glass-navy-panel mt-6 rounded-3xl p-6 text-white">
                   <h3 className="font-display text-lg font-semibold">Assessment structure</h3>
                   <p className="mt-1 text-sm leading-relaxed text-white/80">
-                    Subjects are assessed out of {settings.externalMax + settings.internalMax} marks — {settings.externalMax} external + {settings.internalMax} internal assessment.
+                    {`Subjects are assessed out of ${settings.externalMax + settings.internalMax} marks — ${settings.externalMax} external + ${settings.internalMax} internal assessment.`}
                   </p>
                   <p className="mt-2 text-xs text-[var(--gold-soft)]">{settings.assessmentNote}</p>
                 </div>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <PrimaryBtn onClick={() => go("programs")}>See academic programs</PrimaryBtn>
-                  <button type="button" onClick={() => go("contact")} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm font-semibold">Contact the college</button>
+                  <button type="button" onClick={() => go("contact")} className="inline-flex min-h-12 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm font-semibold">Contact the college</button>
                 </div>
               </div>
             </div>
@@ -449,12 +475,13 @@ export function PublicSite({
 
         {page === "programs" ? (
           <PageShell title="Academic Programs" sub="Pre-University and undergraduate degree programmes, organised semester-wise with subjects, study materials and internal assessment on this platform." go={go} tinted>
-            <CourseGroup title="PU Courses" courses={puCourses} />
-            <div className="mt-12"><CourseGroup title="Degree Courses" courses={degreeCourses} /></div>
+            <ProgramFilterChips courses={data.courses} value={programFilter} onChange={setProgramFilter} label="Filter programmes" />
+            <div className="mt-8"><CourseGroup title="PU Courses" courses={visiblePu} onOpen={setProgramDetail} /></div>
+            <div className="mt-12"><CourseGroup title="Degree Courses" courses={visibleDegree} onOpen={setProgramDetail} /></div>
             {puCourses.length === 0 && degreeCourses.length === 0 ? <EmptyState text="Programmes will be listed here as the administration adds them." /> : null}
             <div className="glass-navy-panel mt-10 rounded-3xl p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-6">
               <p className="text-sm leading-relaxed text-white/85">Looking for the department behind a programme? <span className="text-white">See Departments for department details.</span></p>
-              <button type="button" onClick={() => go("departments")} className="mt-4 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44] sm:mt-0">View departments <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => go("departments")} className="mt-4 inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44] sm:mt-0">View departments <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
             </div>
           </PageShell>
         ) : null}
@@ -466,7 +493,13 @@ export function PublicSite({
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {data.departments.map((d) => (
-                  <div key={d.id} className={`${glassCard} p-5`}>
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setDeptDetail(d)}
+                    aria-label={`View details of the ${d.name} department`}
+                    className={`${glassCard} group block w-full p-5 text-left transition hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(10,31,68,0.12)]`}
+                  >
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0a1f44]"><BookOpen className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /></span>
                     <h3 className="mt-3 font-display text-xl font-semibold text-[var(--text)]">{d.name}</h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">{d.description || "Department details will be published by the administration."}</p>
@@ -474,7 +507,8 @@ export function PublicSite({
                       const linked = data.courses.filter((c) => c.departmentName === d.name);
                       return linked.length ? <p className="mt-3 border-t border-[var(--border)] pt-3 text-xs font-medium text-[var(--dim)]">Programmes: {linked.map((c) => c.name).join(" · ")}</p> : null;
                     })()}
-                  </div>
+                    <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">View department <ArrowRight className="h-4 w-4 text-[var(--gold)] transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                  </button>
                 ))}
               </div>
             )}
@@ -488,7 +522,13 @@ export function PublicSite({
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {data.faculty.map((f) => (
-                  <article key={f.id} className={`${cardCls} p-5`}>
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFacultyDetail(f)}
+                    aria-label={`View profile of ${f.name}`}
+                    className={`${cardCls} group block w-full p-5 text-left transition hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(10,31,68,0.12)]`}
+                  >
                     <div className="flex items-center gap-3">
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0a1f44] font-display text-lg font-bold text-[var(--gold)]">{f.name.charAt(0)}</span>
                       <div>
@@ -499,7 +539,8 @@ export function PublicSite({
                     {f.qualification ? <p className="mt-3 flex gap-2 text-sm text-[var(--dim)]"><GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" aria-hidden="true" />{f.qualification}</p> : null}
                     {f.expertise ? <p className="mt-1.5 flex gap-2 text-sm text-[var(--dim)]"><BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" aria-hidden="true" />{f.expertise}</p> : null}
                     {f.responsibilities ? <p className="mt-2 border-t border-[var(--border)] pt-2 text-sm text-[var(--dim)]">{f.responsibilities}</p> : null}
-                  </article>
+                    <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">View profile <ArrowRight className="h-4 w-4 text-[var(--gold)] transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
+                  </button>
                 ))}
               </div>
             )}
@@ -508,21 +549,17 @@ export function PublicSite({
         ) : null}
 
         {page === "events" ? (
-          <section className="bg-[#0a1f44]">
-            <div className="mx-auto max-w-7xl px-4 py-10 sm:py-14">
-              <BackHome go={go} light />
-              <SectionHead light title="Events & Activities" sub="College festivals, cultural programmes, technical events, workshops, seminars and annual celebrations." />
-              {data.events.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-white/25 bg-white/5 px-4 py-10 text-center text-sm text-white/70">No events have been published yet. The administration publishes college events here.</p>
-              ) : (
-                <>
-                  {upcoming.length > 0 ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{upcoming.map((e) => <EventCard key={e.id} event={e} />)}</div> : null}
-                  {past.length > 0 ? (<><h3 className="mt-10 mb-4 font-display text-xl font-semibold text-white">Past events</h3><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{past.map((e) => <EventCard key={e.id} event={e} muted />)}</div></>) : null}
-                </>
-              )}
-              <img src={activitiesImg} alt="Students taking part in activities at Vedantha College" className="mt-10 aspect-[16/7] w-full rounded-3xl object-cover" loading="lazy" />
-            </div>
-          </section>
+          <PageShell title="Events & Activities" sub="College festivals, cultural programmes, technical events, workshops, seminars and annual celebrations." go={go}>
+            {data.events.length === 0 ? (
+              <EmptyState text="No events have been published yet. The administration publishes college events here." />
+            ) : (
+              <>
+                {upcoming.length > 0 ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{upcoming.map((e) => <EventCard key={e.id} event={e} light />)}</div> : null}
+                {past.length > 0 ? (<><h3 className="mt-10 mb-4 font-display text-xl font-semibold text-[var(--text)]">Past events</h3><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{past.map((e) => <EventCard key={e.id} event={e} light muted />)}</div></>) : null}
+              </>
+            )}
+            <img src={activitiesImg} alt="Students taking part in activities at Vedantha College" className="mt-10 aspect-[16/7] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />
+          </PageShell>
         ) : null}
 
         {page === "sports" ? (
@@ -555,7 +592,7 @@ export function PublicSite({
               </figure>
               <figure className={`${cardCls} overflow-hidden md:col-span-2`}>
                 <img src={scienceImg} alt="A science class at Vedantha College" className="aspect-[16/7] w-full object-cover" loading="lazy" />
-                <figcaption className="p-5"><span className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text)]"><FlaskConical className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> Science learning</span><p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">Science teaching and practical work for PU Science students. Lab materials uploaded by staff appear in the E-Learning library.</p><button type="button" onClick={() => go("elearning")} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#0a1f44] px-4 py-2 text-sm font-semibold text-white">Open E-Learning <ArrowRight className="h-4 w-4" aria-hidden="true" /></button></figcaption>
+                <figcaption className="p-5"><span className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text)]"><FlaskConical className="h-5 w-5 text-[var(--gold)]" aria-hidden="true" /> Science learning</span><p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">Science teaching and practical work for PU Science students. Lab materials uploaded by staff appear in the E-Learning library.</p><button type="button" onClick={() => go("elearning")} className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-full border border-[var(--gold)]/55 bg-[var(--surface)]/85 px-4 py-2 text-sm font-semibold text-[var(--text)] shadow-sm backdrop-blur-md transition hover:border-[var(--gold)] hover:shadow">Open E-Learning <ArrowRight className="h-4 w-4" aria-hidden="true" /></button></figcaption>
               </figure>
             </div>
           </PageShell>
@@ -581,7 +618,7 @@ export function PublicSite({
                 </p>
               </div>
               {settings.driveLink ? (
-                <a href={settings.driveLink} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] sm:mt-0">Open Drive folder <ExternalLink className="h-4 w-4" aria-hidden="true" /></a>
+                <a href={settings.driveLink} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] sm:mt-0">Open Drive folder <ExternalLink className="h-4 w-4" aria-hidden="true" /></a>
               ) : null}
             </div>
             <MaterialBrowser materials={data.materials} />
@@ -605,6 +642,90 @@ export function PublicSite({
         ) : null}
       </main>
 
+      {/* ── Detail dialogs opened from the cards ─────────────────── */}
+      {programDetail ? (
+        <Modal title={programDetail.name} onClose={() => setProgramDetail(null)}>
+          <img src={coursePhoto(programDetail.name)} alt={`Students of the ${programDetail.name} programme at Vedantha College`} className="aspect-[16/8] w-full rounded-xl object-cover" />
+          <div className="mt-4 flex flex-wrap gap-2">
+            <span className="rounded-full bg-[#0a1f44] px-3 py-1 text-xs font-semibold text-[var(--gold-soft)]">{programDetail.category === "PU" ? "Pre-University" : "Degree"}</span>
+            {programDetail.departmentName ? <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--dim)]">{programDetail.departmentName}</span> : null}
+            <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--dim)]">{courseDuration(programDetail)}</span>
+            <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--dim)]">{programDetail.subjectCount} {programDetail.subjectCount === 1 ? "subject" : "subjects"} on this platform</span>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">{programDetail.description}</p>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
+            {programDetail.subjectCount > 0
+              ? "Subject-wise notes, question papers and internal assessment for this programme are on the E-Learning page and in the student dashboard."
+              : "Subjects for this programme will be listed on this platform as the administration adds them."}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <PrimaryBtn onClick={() => { setProgramDetail(null); onRegister(); }}>Register as a student</PrimaryBtn>
+            {(() => {
+              const dept = data.departments.find((d) => d.id === programDetail.departmentId);
+              return dept ? (
+                <button type="button" onClick={() => { setProgramDetail(null); setDeptDetail(dept); }} className="inline-flex min-h-12 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm font-semibold text-[var(--text)]">
+                  View the {dept.name} department
+                </button>
+              ) : null;
+            })()}
+          </div>
+        </Modal>
+      ) : null}
+
+      {deptDetail ? (
+        <Modal title={deptDetail.name} onClose={() => setDeptDetail(null)}>
+          <p className="text-sm leading-relaxed text-[var(--dim)]">{deptDetail.description || "Department details will be published by the administration."}</p>
+          <h4 className="mt-5 font-display text-lg font-semibold text-[var(--text)]">Programmes in this department</h4>
+          {(() => {
+            const linked = data.courses.filter((c) => c.departmentId === deptDetail.id);
+            if (linked.length === 0) {
+              return <p className="mt-2 text-sm text-[var(--dim)]">No programmes are linked to this department yet.</p>;
+            }
+            return (
+              <div className="mt-3 space-y-2">
+                {linked.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => { setDeptDetail(null); setProgramDetail(c); }}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left transition hover:border-[var(--gold)]"
+                  >
+                    <span>
+                      <span className="block font-semibold text-[var(--text)]">{c.name}</span>
+                      <span className="block text-xs text-[var(--dim)]">{[c.category === "PU" ? "Pre-University" : "Degree", courseDuration(c)].join(" · ")}</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[var(--gold)]" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
+        </Modal>
+      ) : null}
+
+      {facultyDetail ? (
+        <Modal title={facultyDetail.name} onClose={() => setFacultyDetail(null)}>
+          <div className="min-w-0">
+            {facultyDetail.departmentName ? <p className="text-sm font-medium text-[var(--dim)]">{facultyDetail.departmentName}</p> : null}
+            {facultyDetail.qualification ? (
+              <p className="mt-3 flex gap-2 text-sm text-[var(--dim)]">
+                <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" aria-hidden="true" />
+                <span><span className="font-medium text-[var(--text)]">Qualification:</span> {facultyDetail.qualification}</span>
+              </p>
+            ) : null}
+            {facultyDetail.expertise ? (
+              <p className="mt-1.5 flex gap-2 text-sm text-[var(--dim)]">
+                <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" aria-hidden="true" />
+                <span><span className="font-medium text-[var(--text)]">Areas of expertise:</span> {facultyDetail.expertise}</span>
+              </p>
+            ) : null}
+            {facultyDetail.responsibilities ? (
+              <p className="mt-3 border-t border-[var(--border)] pt-3 text-sm leading-relaxed text-[var(--dim)]">{facultyDetail.responsibilities}</p>
+            ) : null}
+          </div>
+        </Modal>
+      ) : null}
+
       <footer className="bg-[#061530] text-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -614,12 +735,13 @@ export function PublicSite({
             </p>
             <p className="mt-3 text-sm leading-relaxed text-white/65">{ADDRESS}</p>
             <p className="mt-2 text-sm text-white/65">Phone: {PHONE_DISPLAY}</p>
+            <p className="mt-2 text-sm text-white/65">Open Monday – Saturday, 9:00 AM – 7:00 PM · Sunday closed</p>
           </div>
           <nav aria-label="Footer — college pages">
             <p className="text-sm font-semibold tracking-wide text-[var(--gold-soft)] uppercase">College</p>
             <div className="mt-3 space-y-1">
               {NAV.slice(0, 6).map((n) => (
-                <button key={n.id} type="button" onClick={() => go(n.id)} className={`block py-1 text-left text-sm ${page === n.id ? "font-semibold text-[var(--gold)]" : "text-white/75 hover:text-white"}`}>{n.label}</button>
+                <button key={n.id} type="button" onClick={() => go(n.id)} className={`flex min-h-10 items-center text-left text-sm ${page === n.id ? "font-semibold text-[var(--gold)]" : "text-white/75 hover:text-white"}`}>{n.label}</button>
               ))}
             </div>
           </nav>
@@ -627,7 +749,7 @@ export function PublicSite({
             <p className="text-sm font-semibold tracking-wide text-[var(--gold-soft)] uppercase">Campus life & learning</p>
             <div className="mt-3 space-y-1">
               {NAV.slice(6).map((n) => (
-                <button key={n.id} type="button" onClick={() => go(n.id)} className={`block py-1 text-left text-sm ${page === n.id ? "font-semibold text-[var(--gold)]" : "text-white/75 hover:text-white"}`}>{n.label}</button>
+                <button key={n.id} type="button" onClick={() => go(n.id)} className={`flex min-h-10 items-center text-left text-sm ${page === n.id ? "font-semibold text-[var(--gold)]" : "text-white/75 hover:text-white"}`}>{n.label}</button>
               ))}
             </div>
           </nav>
@@ -635,11 +757,11 @@ export function PublicSite({
             <p className="text-sm font-semibold tracking-wide text-[var(--gold-soft)] uppercase">Portals</p>
             <p className="mt-3 text-sm leading-relaxed text-white/65">Students, staff and administrators sign in to the platform for dashboards, marks, materials and management.</p>
             {user ? (
-              <button type="button" onClick={onOpenDashboard} className="mt-3 inline-flex min-h-10 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">Open my dashboard</button>
+              <button type="button" onClick={onOpenDashboard} className="mt-3 inline-flex min-h-12 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">Open my dashboard</button>
             ) : (
-              <button type="button" onClick={onSignIn} className="mt-3 inline-flex min-h-10 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">Sign in to the platform</button>
+              <button type="button" onClick={onSignIn} className="mt-3 inline-flex min-h-12 items-center rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">Sign in to the platform</button>
             )}
-            <button type="button" onClick={() => go("home")} className="mt-3 flex min-h-10 items-center gap-2 text-sm font-medium text-white/80 hover:text-white"><Home className="h-4 w-4" aria-hidden="true" /> Back to Home</button>
+            <button type="button" onClick={() => go("home")} className="mt-3 flex min-h-12 items-center gap-2 text-sm font-medium text-white/80 hover:text-white"><Home className="h-4 w-4" aria-hidden="true" /> Back to Home</button>
           </div>
         </div>
         <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">Vedantha College, Raichur — Digital Academic Management Platform</div>
@@ -655,8 +777,10 @@ function BackHome({ go, light }: { go: (p: PageId) => void; light?: boolean }) {
       <button
         type="button"
         onClick={() => go("home")}
-        className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${
-          light ? "bg-white/10 text-white hover:bg-white/15" : "bg-[#0a1f44] text-white hover:opacity-90"
+        className={`inline-flex min-h-12 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${
+          light
+            ? "bg-white/10 text-white hover:bg-white/15"
+            : "border border-[var(--gold)]/55 bg-[var(--surface)]/85 text-[var(--text)] shadow-sm backdrop-blur-md transition hover:border-[var(--gold)] hover:shadow active:bg-[var(--gold-soft)]/40"
         }`}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Home
@@ -694,6 +818,122 @@ function PageShell({
   );
 }
 
+/* ── Admissions celebration video ──────────────────────────────────────
+   The college's own admissions video (vertical). It plays on a loop for
+   as long as it is on screen: it starts by itself when it scrolls into
+   view, pauses when scrolled away or when the tab/screen is hidden, and
+   resumes when it comes back. Browsers refuse autoplay with sound, so
+   it starts muted and the video itself is the tap target: tapping
+   anywhere on the video turns the voice on, and tapping again mutes it
+   — a tap is a user gesture, after which the browser allows the audio.
+   If the voice is still refused, the next tap anywhere retries it.
+   There is no button, no play/pause control and no progress bar. */
+function AdmissionsVideo() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [soundOn, setSoundOn] = useState(false);
+  const soundWantedRef = useRef(false);
+  const onScreenRef = useRef(false);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    const wrap = wrapRef.current;
+    if (!el || !wrap) return;
+    el.muted = true;
+
+    const playNow = () => {
+      if (!onScreenRef.current || document.hidden) return;
+      el.muted = !soundWantedRef.current;
+      void el.play().catch(() => {
+        if (soundWantedRef.current) {
+          // Voice refused without a fresh tap — keep the picture playing
+          // muted; the next tap anywhere on the page retries the sound.
+          el.muted = true;
+          void el.play().catch(() => {
+            // Autoplay refused entirely (e.g. data-saver) — first frame stays.
+          });
+        }
+      });
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        onScreenRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) playNow();
+        else el.pause();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(wrap);
+
+    const onVisibility = () => {
+      if (document.hidden) el.pause();
+      else playNow();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const retrySound = () => {
+      if (soundWantedRef.current && el.muted && onScreenRef.current && !document.hidden) {
+        el.muted = false;
+        void el.play().catch(() => {
+          el.muted = true;
+        });
+      }
+    };
+    window.addEventListener("pointerdown", retrySound);
+    window.addEventListener("keydown", retrySound);
+
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pointerdown", retrySound);
+      window.removeEventListener("keydown", retrySound);
+    };
+  }, []);
+
+  function toggleSound() {
+    const el = videoRef.current;
+    const next = !soundOn;
+    soundWantedRef.current = next;
+    setSoundOn(next);
+    if (!el) return;
+    el.muted = !next;
+    if (next) {
+      void el.play().catch(() => {
+        // Still refused — stay muted; the next tap retries via retrySound.
+        el.muted = true;
+      });
+    }
+  }
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <video
+        ref={videoRef}
+        src={admissionsVideo}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        disablePictureInPicture
+        onClick={toggleSound}
+        role="button"
+        tabIndex={0}
+        aria-pressed={soundOn}
+        aria-label={
+          soundOn
+            ? "Admissions video — tap to mute"
+            : "Admissions video — tap to turn the sound on"
+        }
+        className="aspect-[9/16] w-full cursor-pointer object-cover"
+      />
+    </div>
+  );
+}
+
 /* ── Home page ───────────────────────────────────────────────────────── */
 function HomePage({
   data,
@@ -702,6 +942,9 @@ function HomePage({
   go,
   onRegister,
   onOpenDashboard,
+  programFilter,
+  onFilterProgram,
+  onOpenProgram,
 }: {
   data: PublicSiteData;
   user: User | null;
@@ -709,7 +952,11 @@ function HomePage({
   go: (p: PageId) => void;
   onRegister: () => void;
   onOpenDashboard: () => void;
+  programFilter: number | "all";
+  onFilterProgram: (f: number | "all") => void;
+  onOpenProgram: (c: Course) => void;
 }) {
+  const visibleCourses = programFilter === "all" ? data.courses : data.courses.filter((c) => c.id === programFilter);
   const { settings } = data;
   const explore: { id: PageId; label: string; desc: string; icon: ReactNode }[] = [
     { id: "about", label: "About", desc: "Vision, mission and the college at a glance.", icon: <GraduationCap className="h-5 w-5" aria-hidden="true" /> },
@@ -737,11 +984,11 @@ function HomePage({
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               {user ? (
-                <GoldBtn onClick={onOpenDashboard}>Open my dashboard</GoldBtn>
+                <button type="button" onClick={onOpenDashboard} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white/95 px-5 py-3 text-sm font-semibold text-[#0a1f44] shadow-[0_10px_26px_rgba(3,10,26,0.35)] ring-1 ring-white/60 backdrop-blur transition hover:bg-white active:bg-[var(--gold-soft)]">Open my dashboard</button>
               ) : (
                 <>
-                  <GoldBtn onClick={onRegister}>Register as a student</GoldBtn>
-                  <button type="button" onClick={() => go("programs")} className="inline-flex min-h-11 items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">Explore programmes</button>
+                  <button type="button" onClick={onRegister} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white/95 px-5 py-3 text-sm font-semibold text-[#0a1f44] shadow-[0_10px_26px_rgba(3,10,26,0.35)] ring-1 ring-white/60 backdrop-blur transition hover:bg-white active:bg-[var(--gold-soft)]">Register as a student</button>
+                  <button type="button" onClick={() => go("programs")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--gold)]/60 bg-white/90 px-5 py-3 text-sm font-semibold text-[#0a1f44] shadow-[0_8px_22px_rgba(10,31,68,0.12)] backdrop-blur-md transition hover:border-[var(--gold)] hover:bg-white active:bg-[var(--gold-soft)]">Explore programmes</button>
                 </>
               )}
             </div>
@@ -755,6 +1002,37 @@ function HomePage({
             <div className="absolute -inset-2 rounded-3xl border border-[var(--gold)]/40" aria-hidden="true" />
             <img src={entranceImg} alt="The entrance gate of Vedantha College, Raichur" className="relative aspect-[4/3] w-full rounded-3xl object-cover shadow-2xl lg:aspect-[5/4]" loading="eager" />
             <figcaption className="absolute bottom-3 left-3 rounded-full bg-[#061530]/85 px-3.5 py-1.5 text-xs text-white backdrop-blur">The college entrance, Mantralayam Road</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-label="Admissions at Vedantha College" className="bg-[#0a1f44] text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-2 sm:pb-16 lg:grid-cols-[1.15fr_1fr]">
+          <div>
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/50 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-[var(--gold-soft)] backdrop-blur">
+              <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" /> Admissions open
+            </p>
+            <h2 className="font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">New admissions are flying in at Vedantha</h2>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80">
+              A glimpse of the celebration on campus as new students join Vedantha College. Admissions are open for PU Science, PU Commerce, BCA, B.Com, BBA and BA — register online or visit the college office on Mantralayam Road.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {user ? (
+                <button type="button" onClick={onOpenDashboard} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white/95 px-5 py-3 text-sm font-semibold text-[#0a1f44] shadow-[0_10px_26px_rgba(3,10,26,0.35)] ring-1 ring-white/60 backdrop-blur transition hover:bg-white active:bg-[var(--gold-soft)]">Open my dashboard</button>
+              ) : (
+                <>
+                  <button type="button" onClick={onRegister} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white/95 px-5 py-3 text-sm font-semibold text-[#0a1f44] shadow-[0_10px_26px_rgba(3,10,26,0.35)] ring-1 ring-white/60 backdrop-blur transition hover:bg-white active:bg-[var(--gold-soft)]">Register as a student</button>
+                  <button type="button" onClick={() => go("programs")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--gold)]/60 bg-white/90 px-5 py-3 text-sm font-semibold text-[#0a1f44] shadow-[0_8px_22px_rgba(10,31,68,0.12)] backdrop-blur-md transition hover:border-[var(--gold)] hover:bg-white active:bg-[var(--gold-soft)]">Explore programmes</button>
+                </>
+              )}
+            </div>
+          </div>
+          <figure className="relative mx-auto w-full max-w-[300px] sm:max-w-[340px]">
+            <div className="absolute -inset-2 rounded-[2rem] border border-[var(--gold)]/40" aria-hidden="true" />
+            <div className="glass-navy relative overflow-hidden rounded-[2rem]">
+              <AdmissionsVideo />
+            </div>
+            <figcaption className="mt-4 text-center text-xs text-white/60">Celebrating new admissions at Vedantha College</figcaption>
           </figure>
         </div>
       </section>
@@ -789,9 +1067,9 @@ function HomePage({
             ))}
             <div className="glass-navy-panel rounded-2xl p-5 text-white">
               <p className="font-display text-xl font-semibold">Assessment, clearly structured</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/80">Subjects are assessed out of {settings.externalMax + settings.internalMax} marks — {settings.externalMax} external + {settings.internalMax} internal.</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-white/80">{`Subjects are assessed out of ${settings.externalMax + settings.internalMax} marks — ${settings.externalMax} external + ${settings.internalMax} internal.`}</p>
               <p className="mt-2 text-xs text-[var(--gold-soft)]">{settings.assessmentNote}</p>
-              <button type="button" onClick={() => go("about")} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">About the college <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => go("about")} className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--gold)] px-4 py-2 text-sm font-semibold text-[#0a1f44]">About the college <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
             </div>
           </div>
         </div>
@@ -802,7 +1080,7 @@ function HomePage({
           <div className="mx-auto max-w-7xl px-4 py-12">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <SectionHead light title="Coming up on campus" />
-              <button type="button" onClick={() => go("events")} className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">All events <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => go("events")} className="mb-6 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">All events <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{upcoming.slice(0, 3).map((e) => <EventCard key={e.id} event={e} />)}</div>
           </div>
@@ -812,16 +1090,16 @@ function HomePage({
       <section aria-label="Programmes preview">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16">
           <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-            <SectionHead title="Programmes at a glance" sub="PU and degree programmes — full details, departments and subjects are on the Academic Programs page." />
-            <button type="button" onClick={() => go("programs")} className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#0a1f44] px-4 py-2 text-sm font-semibold text-white">All programmes <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+            <SectionHead title="Programmes at a glance" sub="Pick a programme to see just that one — tap a card for its full details." />
+            <button type="button" onClick={() => { onFilterProgram("all"); go("programs"); }} className="mb-6 inline-flex min-h-12 items-center gap-2 rounded-full border border-[var(--gold)]/55 bg-[var(--surface)]/85 px-4 py-2 text-sm font-semibold text-[var(--text)] shadow-sm backdrop-blur-md transition hover:border-[var(--gold)] hover:shadow">All programmes <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {data.courses.map((c) => (
-              <button key={c.id} type="button" onClick={() => go("programs")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--text)] shadow-sm hover:border-[var(--gold)]">
-                {c.name}<span className="rounded-full bg-[#0a1f44] px-2 py-0.5 text-[11px] font-semibold text-[var(--gold-soft)]">{c.category}</span>
-              </button>
+          <ProgramFilterChips courses={data.courses} value={programFilter} onChange={onFilterProgram} label="Filter programmes" />
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleCourses.map((c) => (
+              <CourseCard key={c.id} course={c} onOpen={onOpenProgram} />
             ))}
           </div>
+          {visibleCourses.length === 0 ? <EmptyState text="No programmes are listed yet." /> : null}
           <img src={degreeImg} alt="Degree students at Vedantha College" className="mt-8 aspect-[16/7] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />
         </div>
       </section>
@@ -830,31 +1108,91 @@ function HomePage({
 }
 
 /* ── Shared building blocks ──────────────────────────────────────────── */
-function CourseGroup({ title, courses }: { title: string; courses: PublicSiteData["courses"] }) {
+/* Filter chips shared by the Home preview and the Academic Programs page:
+   "All programmes" or one programme — the grids below show only the match. */
+function ProgramFilterChips({
+  courses,
+  value,
+  onChange,
+  label,
+}: {
+  courses: Course[];
+  value: number | "all";
+  onChange: (f: number | "all") => void;
+  label: string;
+}) {
+  const chipCls = (active: boolean) =>
+    `inline-flex min-h-12 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${
+      active
+        ? "bg-[var(--gold)] font-semibold text-[#0a1f44] shadow-sm"
+        : "border border-[var(--border)] bg-[var(--surface)]/85 text-[var(--text)] backdrop-blur-md hover:border-[var(--gold)]"
+    }`;
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+      <button type="button" aria-pressed={value === "all"} onClick={() => onChange("all")} className={chipCls(value === "all")}>
+        All programmes
+      </button>
+      {courses.map((c) => (
+        <button key={c.id} type="button" aria-pressed={value === c.id} onClick={() => onChange(c.id)} className={chipCls(value === c.id)}>
+          {c.name}
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${value === c.id ? "bg-[#0a1f44]/15 text-[#0a1f44]" : "bg-[#0a1f44] text-[var(--gold-soft)]"}`}>{c.category}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* One programme card — a real button that opens the programme's details. */
+function CourseCard({ course, onOpen }: { course: Course; onOpen: (c: Course) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(course)}
+      aria-label={`View details of the ${course.name} programme`}
+      className={`${cardCls} group block w-full overflow-hidden text-left transition hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(10,31,68,0.12)]`}
+    >
+      <img src={coursePhoto(course.name)} alt={`Students of the ${course.name} programme at Vedantha College`} className="aspect-[16/8] w-full object-cover" loading="lazy" />
+      <div className="p-5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h4 className="font-display text-xl font-bold text-[var(--text)]">{course.name}</h4>
+          <span className="shrink-0 rounded-full bg-[#0a1f44] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--gold-soft)]">{course.category}</span>
+        </div>
+        <p className="mt-1.5 text-xs font-medium text-[var(--dim)]">{[course.departmentName, courseDuration(course), `${course.subjectCount} subjects`].filter(Boolean).join(" · ")}</p>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{course.description}</p>
+        <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">View programme details <ArrowRight className="h-4 w-4 text-[var(--gold)] transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
+      </div>
+    </button>
+  );
+}
+
+function CourseGroup({ title, courses, onOpen }: { title: string; courses: Course[]; onOpen: (c: Course) => void }) {
   if (courses.length === 0) return null;
   return (
     <div>
       <h3 className="font-display text-2xl font-semibold text-[var(--text)]">{title}</h3>
       <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {courses.map((c) => (
-          <article key={c.id} className={`${cardCls} overflow-hidden`}>
-            <img src={coursePhoto(c.name)} alt={`Students of the ${c.name} programme at Vedantha College`} className="aspect-[16/8] w-full object-cover" loading="lazy" />
-            <div className="p-5">
-              <div className="flex items-baseline justify-between gap-2">
-                <h4 className="font-display text-xl font-bold text-[var(--text)]">{c.name}</h4>
-                <span className="shrink-0 rounded-full bg-[#0a1f44] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--gold-soft)]">{c.category}</span>
-              </div>
-              <p className="mt-1.5 text-xs font-medium text-[var(--dim)]">{[c.departmentName, `${c.semesters} semesters`, `${c.subjectCount} subjects`].filter(Boolean).join(" · ")}</p>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{c.description}</p>
-            </div>
-          </article>
+          <CourseCard key={c.id} course={c} onOpen={onOpen} />
         ))}
       </div>
     </div>
   );
 }
 
-function EventCard({ event, muted }: { event: PublicSiteData["events"][number]; muted?: boolean }) {
+function EventCard({ event, muted, light }: { event: PublicSiteData["events"][number]; muted?: boolean; light?: boolean }) {
+  if (light) {
+    return (
+      <article className={`${glassCard} overflow-hidden ${muted ? "opacity-75" : ""}`}>
+        {event.imageUrl ? <img src={event.imageUrl} alt={`Photograph from ${event.title}`} className="aspect-[16/8] w-full object-cover" loading="lazy" /> : null}
+        <div className="p-5">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]"><CalendarDays className="h-3.5 w-3.5 text-[var(--gold)]" aria-hidden="true" />{fmtEventDate(event.eventDate)}</p>
+          <h3 className="mt-1.5 font-display text-lg font-semibold text-[var(--text)]">{event.title}</h3>
+          <p className="text-xs text-[var(--dim)]">{[event.category, event.venue].filter(Boolean).join(" · ")}</p>
+          {event.description ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[var(--dim)]">{event.description}</p> : null}
+        </div>
+      </article>
+    );
+  }
   return (
     <article className={`overflow-hidden rounded-2xl border border-white/15 bg-white/[0.07] shadow-lg backdrop-blur-md ${muted ? "opacity-75" : ""}`}>
       {event.imageUrl ? <img src={event.imageUrl} alt={`Photograph from ${event.title}`} className="aspect-[16/8] w-full object-cover" loading="lazy" /> : null}
@@ -902,7 +1240,7 @@ function MaterialBrowser({ materials }: { materials: Material[] }) {
       <h3 className="font-display text-2xl font-semibold text-[var(--text)]">Study materials</h3>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter materials by type">
         {chips.map((c) => (
-          <button key={c.key} type="button" aria-pressed={kind === c.key} onClick={() => setKind(c.key)} className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium transition ${kind === c.key ? "bg-[#0a1f44] text-white shadow-sm" : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--gold)]"}`}>{c.label}</button>
+          <button key={c.key} type="button" aria-pressed={kind === c.key} onClick={() => setKind(c.key)} className={`min-h-12 rounded-full px-4 py-2 text-sm font-medium transition ${kind === c.key ? "bg-[var(--gold)] font-semibold text-[#0a1f44] shadow-sm" : "border border-[var(--border)] bg-[var(--surface)]/85 text-[var(--text)] backdrop-blur-md hover:border-[var(--gold)]"}`}>{c.label}</button>
         ))}
       </div>
       {filtered.length === 0 ? (
@@ -915,7 +1253,7 @@ function MaterialBrowser({ materials }: { materials: Material[] }) {
               <h4 className="mt-2 font-semibold leading-snug text-[var(--text)]">{m.title}</h4>
               <p className="mt-1 text-xs text-[var(--dim)]">{[m.courseName, m.subjectName, m.semester ? `Semester ${m.semester}` : null].filter(Boolean).join(" · ")}</p>
               <p className="mt-1 text-xs text-[var(--dim)]">{m.uploadedByName ? `By ${m.uploadedByName} · ` : ""}{fmtDateTime(m.createdAt)}</p>
-              <button type="button" disabled={busyId === m.id} onClick={async () => { setBusyId(m.id); try { await downloadMaterial(m.id); } finally { setBusyId(null); } }} className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:border-[var(--gold)] disabled:opacity-50">
+              <button type="button" disabled={busyId === m.id} onClick={async () => { setBusyId(m.id); try { await downloadMaterial(m.id); } finally { setBusyId(null); } }} className="mt-3 inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:border-[var(--gold)] disabled:opacity-50">
                 <Download className="h-4 w-4" aria-hidden="true" />{m.hasFile ? "Download" : "Open link"}
               </button>
             </article>
@@ -963,7 +1301,7 @@ function EnquiryForm() {
       <div className="rounded-3xl border border-[var(--gold)]/60 bg-[var(--surface-alt)] p-6 text-center shadow-sm">
         <p className="font-display text-xl font-semibold text-[var(--text)]">Thank you, {name.split(" ")[0]}.</p>
         <p className="mt-2 text-sm text-[var(--dim)]">Your enquiry has been received by the college office. They will respond using the contact details you shared.</p>
-        <button type="button" onClick={() => { setSent(false); setName(""); setPhone(""); setEmail(""); setMessage(""); }} className="mt-4 inline-flex min-h-10 items-center rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium">Send another enquiry</button>
+        <button type="button" onClick={() => { setSent(false); setName(""); setPhone(""); setEmail(""); setMessage(""); }} className="mt-4 inline-flex min-h-12 items-center rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium">Send another enquiry</button>
       </div>
     );
   }

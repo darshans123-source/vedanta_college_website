@@ -88,7 +88,8 @@ export function PortalShell({
             <button
               type="button"
               onClick={onWebsite}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/25 px-3 py-2 text-sm text-white/90"
+              aria-label="Back to the college website"
+              className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-lg border border-white/25 px-3 py-2 text-sm text-white/90"
             >
               <Home className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Website</span>
@@ -96,7 +97,8 @@ export function PortalShell({
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/25 px-3 py-2 text-sm text-white/90"
+              aria-label="Sign out"
+              className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-lg border border-white/25 px-3 py-2 text-sm text-white/90"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
@@ -113,7 +115,7 @@ export function PortalShell({
               type="button"
               aria-pressed={active === t}
               onClick={() => onTab(t)}
-              className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium transition ${
+              className={`min-h-12 rounded-full px-4 py-2 text-sm font-medium transition ${
                 active === t
                   ? "bg-[var(--gold)] font-semibold text-[#0a1f44]"
                   : "bg-white/8 text-white/85 hover:bg-white/15"
@@ -585,7 +587,7 @@ function StudentBody({
           <h2 className="font-display text-2xl font-semibold text-[var(--text)]">
             Semester {user.semester ?? 1} subjects
           </h2>
-          <button type="button" onClick={() => onTab("Subjects")} className="min-h-9 px-2 text-sm font-medium text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-4">
+          <button type="button" onClick={() => onTab("Subjects")} className="min-h-11 px-2 text-sm font-medium text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-4">
             All subjects
           </button>
         </div>
@@ -649,9 +651,9 @@ function StudentMaterials({ data }: { data: StudentData }) {
             type="button"
             aria-pressed={kind === c.key}
             onClick={() => setKind(c.key)}
-            className={`min-h-10 rounded-full px-4 py-2 text-sm font-medium ${
+            className={`min-h-12 rounded-full px-4 py-2 text-sm font-medium ${
               kind === c.key
-                ? "bg-[#0a1f44] text-white"
+                ? "bg-[var(--gold)] font-semibold text-[#0a1f44] shadow-sm"
                 : "glass-surface text-[var(--text)]"
             }`}
           >
@@ -688,7 +690,7 @@ function StudentMaterials({ data }: { data: StudentData }) {
                     setBusyId(null);
                   }
                 }}
-                className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--gold)] disabled:opacity-50"
+                className="mt-3 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--gold)] disabled:opacity-50"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 {m.hasFile ? "Download" : "Open link"}
@@ -702,7 +704,7 @@ function StudentMaterials({ data }: { data: StudentData }) {
           href={data.settings.driveLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)]"
+          className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)]"
         >
           Open the shared study-materials Drive folder
         </a>
@@ -1054,7 +1056,7 @@ function MyMaterials({ token, data }: { token: string; data: StaffData }) {
                   setBusyId(null);
                 }
               }}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--gold)] disabled:opacity-50"
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium hover:border-[var(--gold)] disabled:opacity-50"
             >
               <Download className="h-4 w-4" aria-hidden="true" /> Open
             </button>

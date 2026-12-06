@@ -86,7 +86,7 @@ export async function downloadMaterial(id: number): Promise<void> {
 }
 
 export const inputCls =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)]/75 px-3 py-2 text-base text-[var(--text)] shadow-[inset_0_1px_2px_rgba(10,31,68,0.05)] backdrop-blur-md transition placeholder:text-[var(--dim)] focus:border-[var(--gold)] focus:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30";
+  "min-h-12 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)]/75 px-3 py-2.5 text-base text-[var(--text)] shadow-[inset_0_1px_2px_rgba(10,31,68,0.05)] backdrop-blur-md transition placeholder:text-[var(--dim)] focus:border-[var(--gold)] focus:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30";
 
 export function Field({
   label,
@@ -124,7 +124,7 @@ export function PrimaryBtn({
       type={type ?? "button"}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[0_8px_22px_rgba(10,31,68,0.28)] ring-1 ring-white/15 transition hover:brightness-125 hover:shadow-[0_10px_26px_rgba(10,31,68,0.34)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--gold)]/60 bg-[var(--surface)]/90 px-5 py-3 text-sm font-semibold text-[var(--text)] shadow-[0_8px_22px_rgba(10,31,68,0.12)] backdrop-blur-md transition hover:border-[var(--gold)] hover:bg-[var(--surface)] hover:shadow-[0_10px_26px_rgba(10,31,68,0.16)] active:bg-[var(--gold-soft)]/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none ${className}`}
     >
       {children}
     </button>
@@ -147,7 +147,7 @@ export function GhostBtn({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)]/70 px-4 py-2 text-sm font-medium text-[var(--text)] shadow-sm backdrop-blur-md transition hover:border-[var(--gold)] hover:shadow disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 px-4 py-2.5 text-sm font-medium text-[var(--text)] shadow-sm backdrop-blur-md transition hover:border-[var(--gold)] hover:shadow active:bg-[var(--gold-soft)]/40 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {children}
     </button>
@@ -167,7 +167,7 @@ export function GoldBtn({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44] shadow-[0_8px_22px_rgba(194,161,77,0.4)] ring-1 ring-white/25 transition hover:brightness-110 hover:shadow-[0_10px_28px_rgba(194,161,77,0.5)] ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--gold)] px-5 py-3 text-sm font-semibold text-[#0a1f44] shadow-[0_8px_22px_rgba(194,161,77,0.4)] ring-1 ring-white/25 transition hover:brightness-110 hover:shadow-[0_10px_28px_rgba(194,161,77,0.5)] active:brightness-95 ${className}`}
     >
       {children}
     </button>
@@ -190,7 +190,7 @@ export function DeleteBtn({
         type="button"
         aria-label={label}
         onClick={() => setConfirming(true)}
-        className="inline-flex min-h-9 items-center rounded-md px-2.5 py-1 text-sm font-medium text-[var(--danger)] hover:bg-red-500/10"
+        className="inline-flex min-h-11 items-center rounded-md px-2.5 py-1 text-sm font-medium text-[var(--danger)] hover:bg-red-500/10"
       >
         Delete
       </button>
@@ -203,7 +203,7 @@ export function DeleteBtn({
         aria-label={`Confirm ${label}`}
         disabled={pending}
         onClick={onDelete}
-        className="inline-flex min-h-9 items-center rounded-md bg-[var(--danger)] px-2.5 py-1 text-sm font-semibold text-white disabled:opacity-50"
+        className="inline-flex min-h-11 items-center rounded-md bg-[var(--danger)] px-2.5 py-1 text-sm font-semibold text-white disabled:opacity-50"
       >
         Confirm
       </button>
@@ -211,7 +211,7 @@ export function DeleteBtn({
         type="button"
         aria-label="Cancel delete"
         onClick={() => setConfirming(false)}
-        className="inline-flex min-h-9 items-center rounded-md px-2.5 py-1 text-sm text-[var(--dim)]"
+        className="inline-flex min-h-11 items-center rounded-md px-2.5 py-1 text-sm text-[var(--dim)]"
       >
         Cancel
       </button>
@@ -242,7 +242,7 @@ export function Modal({
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border border-[var(--border)] text-lg leading-none text-[var(--dim)]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--border)] text-lg leading-none text-[var(--dim)]"
           >
             ×
           </button>

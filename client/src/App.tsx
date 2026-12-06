@@ -156,19 +156,19 @@ export function App() {
   }
   if (site.error || !site.data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0a1f44] px-4">
-        <div className="max-w-sm text-center text-white">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
+        <div className="glass-surface max-w-sm rounded-3xl p-8 text-center">
           <span className="flex justify-center">
             <CollegeLogo size={64} />
           </span>
-          <h1 className="mt-3 font-display text-2xl font-bold">Vedantha College</h1>
-          <p className="mt-2 text-sm text-white/75" role="alert">
+          <h1 className="mt-3 font-display text-2xl font-bold text-[var(--text)]">Vedantha College</h1>
+          <p className="mt-2 text-sm text-[var(--dim)]" role="alert">
             The platform could not load just now. Please check your connection and try again.
           </p>
           <button
             type="button"
             onClick={() => void site.refetch()}
-            className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44]"
+            className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[#0a1f44] shadow-[0_8px_22px_rgba(194,161,77,0.35)] transition hover:brightness-110"
           >
             Try again
           </button>
@@ -191,13 +191,13 @@ export function App() {
 
 function Splash({ message }: { message: string }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0a1f44] px-4 pt-safe">
-      <div className="text-center text-white" role="status">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4 pt-safe">
+      <div className="glass-surface rounded-3xl px-10 py-8 text-center" role="status">
         <span className="flex justify-center">
           <CollegeLogo size={72} />
         </span>
-        <p className="mt-4 font-display text-2xl font-bold">Vedantha College</p>
-        <p className="mt-1 text-sm text-white/70">{message}</p>
+        <p className="mt-4 font-display text-2xl font-bold text-[var(--text)]">Vedantha College</p>
+        <p className="mt-1 text-sm text-[var(--dim)]">{message}</p>
       </div>
     </div>
   );
